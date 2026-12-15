@@ -257,27 +257,31 @@
 							</div>
 
 							<div class="flex flex-1 flex-col p-4">
-								<p class="text-xs text-ink-muted">{CATEGORY_LABELS[s.spec.business.category] ?? 'UMKM'} · {s.spec.business.location.city || 'Indonesia'}</p>
+								<p class="truncate text-xs text-ink-muted">{CATEGORY_LABELS[s.spec.business.category] ?? 'UMKM'} · {s.spec.business.location.city || 'Indonesia'}</p>
 								<h2 class="mt-1 truncate text-base font-semibold text-ink">{s.spec.business.name}</h2>
 								{#if s.slug}
 									<p class="mt-0.5 truncate text-xs text-accent-ink">/s/{s.slug}</p>
+								{:else}
+									<p class="mt-0.5 truncate text-xs text-ink-muted">Belum ditayangkan</p>
 								{/if}
 
-								<div class="mt-3 flex gap-4 text-xs text-ink-muted">
-									<span class="tabular-nums">{s.viewsCount} dilihat</span>
-									<span class="tabular-nums">{s.waClicksCount} klik WA</span>
-								</div>
+								<div class="mt-auto pt-3">
+									<div class="flex gap-4 text-xs text-ink-muted">
+										<span class="tabular-nums">{s.viewsCount} dilihat</span>
+										<span class="tabular-nums">{s.waClicksCount} klik WA</span>
+									</div>
 
-								<div class="mt-4 flex flex-wrap items-center gap-1.5 border-t border-line pt-3">
-									<a href="/studio/{s.id}" class="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-accent px-3 text-xs font-semibold text-white hover:bg-accent-hover">
-										<Pencil class="h-3.5 w-3.5" aria-hidden="true" />Edit Studio
-									</a>
-									{#if s.slug}
-										<a href="/s/{s.slug}" target="_blank" rel="noopener noreferrer" aria-label="Buka {s.spec.business.name}" class="inline-flex h-[38px] w-[38px] items-center justify-center rounded-xl border border-line text-ink hover:bg-tonal"><ExternalLink class="h-3.5 w-3.5" aria-hidden="true" /></a>
-										<button type="button" onclick={() => (qrSite = s)} aria-label="Kartu QR {s.spec.business.name}" class="inline-flex h-[38px] w-[38px] items-center justify-center rounded-xl border border-line text-ink hover:bg-tonal"><QrCode class="h-3.5 w-3.5" aria-hidden="true" /></button>
-									{/if}
-									<button type="button" onclick={() => duplicateSite(s.id)} aria-label="Duplikasi {s.spec.business.name}" class="inline-flex h-[38px] w-[38px] items-center justify-center rounded-xl border border-line text-ink hover:bg-tonal"><Copy class="h-3.5 w-3.5" aria-hidden="true" /></button>
-									<button type="button" onclick={() => (deleteTarget = s)} aria-label="Hapus {s.spec.business.name}" class="inline-flex h-[38px] w-[38px] items-center justify-center rounded-xl border border-line text-danger hover:bg-danger-bg"><Trash2 class="h-3.5 w-3.5" aria-hidden="true" /></button>
+									<div class="mt-3.5 flex items-center gap-1.5 border-t border-line pt-3">
+										<a href="/studio/{s.id}" class="inline-flex h-[38px] min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-accent px-3 text-xs font-semibold text-white hover:bg-accent-hover">
+											<Pencil class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />Edit Studio
+										</a>
+										{#if s.slug}
+											<a href="/s/{s.slug}" target="_blank" rel="noopener noreferrer" aria-label="Buka {s.spec.business.name}" class="inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl border border-line text-ink hover:bg-tonal"><ExternalLink class="h-3.5 w-3.5" aria-hidden="true" /></a>
+											<button type="button" onclick={() => (qrSite = s)} aria-label="Kartu QR {s.spec.business.name}" class="inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl border border-line text-ink hover:bg-tonal"><QrCode class="h-3.5 w-3.5" aria-hidden="true" /></button>
+										{/if}
+										<button type="button" onclick={() => duplicateSite(s.id)} aria-label="Duplikasi {s.spec.business.name}" class="inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl border border-line text-ink hover:bg-tonal"><Copy class="h-3.5 w-3.5" aria-hidden="true" /></button>
+										<button type="button" onclick={() => (deleteTarget = s)} aria-label="Hapus {s.spec.business.name}" class="inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl border border-line text-danger hover:bg-danger-bg"><Trash2 class="h-3.5 w-3.5" aria-hidden="true" /></button>
+									</div>
 								</div>
 							</div>
 						</article>
