@@ -93,10 +93,10 @@
 <div class="space-y-3">
 	{#if currentUrl}
 		<div class="overflow-hidden rounded-xl border border-line bg-tonal">
-			<img src={currentUrl} alt="Pratinjau foto" class="aspect-[3/2] w-full object-cover" />
+			<img src={currentUrl} alt="Pratinjau foto" class="aspect-[16/10] max-h-[190px] w-full object-cover sm:aspect-[3/2] sm:max-h-none" />
 		</div>
 	{:else}
-		<div class="flex aspect-[3/2] items-center justify-center rounded-xl border border-dashed border-control bg-tonal text-xs text-ink-muted">Belum ada foto</div>
+		<div class="flex aspect-[16/10] max-h-[190px] items-center justify-center rounded-xl border border-dashed border-control bg-tonal text-xs text-ink-muted sm:aspect-[3/2] sm:max-h-none">Belum ada foto</div>
 	{/if}
 
 	<div class="grid grid-cols-2 gap-2">

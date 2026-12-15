@@ -416,7 +416,7 @@
 					class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-line px-2.5 text-xs font-medium text-ink hover:bg-tonal"
 				>
 					<ArrowLeft class="h-4 w-4" aria-hidden="true" />
-					<span class="hidden sm:inline">Dasbor</span>
+					<span class="hidden lg:inline">Dasbor</span>
 				</a>
 
 				<button
@@ -449,9 +449,9 @@
 							d.meta.sources.name = 'pemilik';
 						});
 					}}
-					class="min-w-0 max-w-[115px] truncate rounded-lg border border-transparent bg-transparent px-1.5 py-1 text-sm font-semibold text-ink hover:border-line focus:border-accent sm:max-w-[180px] sm:px-2 xl:max-w-[220px]"
+					class="min-w-0 max-w-[110px] truncate rounded-lg border border-transparent bg-transparent px-1.5 py-1 text-sm font-semibold text-ink hover:border-line focus:border-accent sm:max-w-[140px] sm:px-2 md:max-w-[130px] lg:max-w-[160px] xl:max-w-[220px]"
 				/>
-				<span class="hidden shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold sm:inline-flex {site.status === 'published' ? 'bg-success-bg text-success' : 'bg-tonal text-ink-secondary'}">
+				<span class="hidden shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold lg:inline-flex {site.status === 'published' ? 'bg-success-bg text-success' : 'bg-tonal text-ink-secondary'}">
 					{site.status === 'published' ? 'Tayang' : 'Draf'}
 				</span>
 				<span class="hidden text-xs text-ink-muted xl:inline-flex xl:items-center xl:gap-1">
@@ -536,8 +536,8 @@
 						class="inline-flex h-9 items-center gap-1 rounded-lg border border-line bg-tonal px-2.5 text-xs font-medium text-ink hover:border-control"
 					>
 						<MoreHorizontal class="h-4 w-4" aria-hidden="true" />
-						<span class="hidden sm:inline">Lainnya</span>
-						<ChevronDown class="hidden h-3 w-3 text-ink-muted sm:inline" aria-hidden="true" />
+						<span class="hidden lg:inline">Lainnya</span>
+						<ChevronDown class="hidden h-3 w-3 text-ink-muted lg:inline" aria-hidden="true" />
 					</button>
 
 					{#if moreOpen}
@@ -636,7 +636,7 @@
 				<!-- Optional Left Editor Sidebar (Hidden by Default) -->
 				<aside
 					aria-label="Panel editor sidebar"
-					class="fixed inset-y-0 left-0 z-40 flex w-[min(360px,88vw)] shrink-0 flex-col border-r border-line bg-surface shadow-[var(--shadow-lg)] lg:static lg:z-auto lg:w-[380px] lg:shadow-none"
+					class="fixed inset-y-0 left-0 z-40 flex h-dvh w-[min(360px,88vw)] shrink-0 flex-col border-r border-line bg-surface shadow-[var(--shadow-lg)] lg:static lg:z-auto lg:h-full lg:w-[380px] lg:shadow-none"
 				>
 					<div class="flex h-11 shrink-0 items-center justify-between border-b border-line px-3.5">
 						<span class="text-xs font-semibold text-ink">Panel Editor</span>
@@ -673,7 +673,7 @@
 						{/each}
 					</nav>
 
-					<div bind:this={sidebarScrollEl} class="min-h-0 flex-1 overflow-y-auto p-4">
+					<div bind:this={sidebarScrollEl} class="min-h-0 flex-1 overflow-y-auto p-4 [-webkit-overflow-scrolling:touch]">
 						{#if sidebarTab === 'info'}
 							<SectionEditor
 								{siteId}
@@ -709,7 +709,7 @@
 			{/if}
 
 			<!-- Live Click-to-Edit Canvas -->
-			<main class="studio-canvas-grid relative min-h-0 flex-1 overflow-y-auto px-3 pt-3 sm:px-6 sm:pt-5 {sidebarOpen ? 'pb-12' : 'pb-28'}">
+			<main class="studio-canvas-grid relative min-h-0 flex-1 overflow-y-auto px-3 pt-3 sm:px-6 sm:pt-5 {sidebarOpen ? 'pb-12' : 'pb-[calc(7rem+env(safe-area-inset-bottom))]'}">
 				{#if !sidebarOpen}
 					<!-- Slim Readiness Bar or Friendly Hint (Hidden when Sidebar already shows Checklist) -->
 					<div class="mx-auto mb-3.5 flex max-w-[1160px] flex-wrap items-center justify-center gap-2">
@@ -740,7 +740,7 @@
 
 				{#if device === 'mobile'}
 					<!-- Minimal Phone Frame -->
-					<div class="mx-auto w-full max-w-[390px] overflow-hidden rounded-[32px] border-[6px] border-ink/15 bg-white shadow-[var(--shadow-lg)] dark:border-white/15">
+					<div class="mx-auto w-full max-w-[390px] overflow-clip rounded-[32px] border-[6px] border-ink/15 bg-white shadow-[var(--shadow-lg)] dark:border-white/15">
 						<div class="flex flex-col items-center gap-1.5 border-b border-black/10 bg-[#f4f4f5] px-4 pt-2.5 pb-2">
 							<span class="h-1 w-14 rounded-full bg-black/20" aria-hidden="true"></span>
 							<span class="max-w-full truncate rounded-full bg-white px-3 py-0.5 text-[11px] font-medium text-[#525866] shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
@@ -762,7 +762,7 @@
 					</div>
 				{:else}
 					<!-- Full-Width Centered Browser Frame -->
-					<div class="mx-auto w-full max-w-[1160px] overflow-hidden rounded-2xl border border-line bg-white shadow-[var(--shadow-md)]">
+					<div class="mx-auto w-full max-w-[1160px] overflow-clip rounded-2xl border border-line bg-white shadow-[var(--shadow-md)]">
 						<div class="hidden h-9 items-center gap-3 border-b border-black/10 bg-[#f4f4f5] px-3.5 sm:flex">
 							<div class="flex shrink-0 items-center gap-1.5" aria-hidden="true">
 								<span class="h-2.5 w-2.5 rounded-full bg-black/15"></span>
@@ -811,40 +811,43 @@
 		{#if floatingPanel}
 			<section
 				aria-label={floatingPanel === 'tampilan' ? 'Pengaturan tampilan website' : 'Asisten AI'}
-				class="fixed right-3 bottom-[84px] left-3 z-30 mx-auto flex max-h-[min(68dvh,560px)] w-auto max-w-[390px] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-[var(--shadow-lg)] sm:right-6 sm:left-auto sm:mx-0 sm:w-[376px]"
+				class="fixed right-3 bottom-[calc(82px+env(safe-area-inset-bottom))] left-3 z-30 mx-auto w-auto max-w-[400px] overflow-hidden rounded-2xl border border-line bg-surface shadow-[var(--shadow-lg)] sm:right-6 sm:left-auto sm:mx-0 sm:w-[376px]"
 			>
-				<header class="flex shrink-0 items-center justify-between gap-2 border-b border-line px-4 py-3">
-					<div class="flex items-center gap-2">
+				<!-- Pure block scroll container avoids iOS Safari flex-1 height collapse -->
+				<div class="max-h-[min(66dvh,560px)] overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]">
+					<header class="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-line bg-surface px-4 py-3">
+						<div class="flex items-center gap-2">
+							{#if floatingPanel === 'tampilan'}
+								<Palette class="h-4 w-4 text-accent-ink" aria-hidden="true" />
+								<h2 class="text-sm font-semibold text-ink">Tampilan Website</h2>
+							{:else}
+								<Sparkles class="h-4 w-4 text-accent-ink" aria-hidden="true" />
+								<h2 class="text-sm font-semibold text-ink">Asisten AI</h2>
+							{/if}
+						</div>
+						<button
+							type="button"
+							onclick={() => (floatingPanel = null)}
+							aria-label="Tutup panel"
+							class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-secondary hover:bg-tonal hover:text-ink"
+						>
+							<X class="h-4 w-4" aria-hidden="true" />
+						</button>
+					</header>
+					<div class="p-4">
 						{#if floatingPanel === 'tampilan'}
-							<Palette class="h-4 w-4 text-accent-ink" aria-hidden="true" />
-							<h2 class="text-sm font-semibold text-ink">Tampilan Website</h2>
+							<DesignPanel {spec} onmutate={mutate} />
 						{:else}
-							<Sparkles class="h-4 w-4 text-accent-ink" aria-hidden="true" />
-							<h2 class="text-sm font-semibold text-ink">Asisten AI</h2>
+							<AiAssistPanel
+								{siteId}
+								onreplaced={(nextSpec) => {
+									if (spec) past = [...past.slice(-24), clone(spec)];
+									spec = clone(nextSpec);
+									void loadVersions(siteId);
+								}}
+							/>
 						{/if}
 					</div>
-					<button
-						type="button"
-						onclick={() => (floatingPanel = null)}
-						aria-label="Tutup panel"
-						class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-secondary hover:bg-tonal hover:text-ink"
-					>
-						<X class="h-4 w-4" aria-hidden="true" />
-					</button>
-				</header>
-				<div class="min-h-0 flex-1 overflow-y-auto p-4">
-					{#if floatingPanel === 'tampilan'}
-						<DesignPanel {spec} onmutate={mutate} />
-					{:else}
-						<AiAssistPanel
-							{siteId}
-							onreplaced={(nextSpec) => {
-								if (spec) past = [...past.slice(-24), clone(spec)];
-								spec = clone(nextSpec);
-								void loadVersions(siteId);
-							}}
-						/>
-					{/if}
 				</div>
 			</section>
 		{/if}
@@ -852,7 +855,7 @@
 		<!-- Floating Bottom Action Dock (Kanvas Mode Only) -->
 		<nav
 			aria-label="Alat cepat edit website"
-			class="fixed bottom-3.5 left-1/2 z-30 w-[calc(100vw-24px)] max-w-[440px] -translate-x-1/2 rounded-2xl border border-line bg-surface/95 p-1.5 shadow-[var(--shadow-lg)] backdrop-blur-md"
+			class="fixed bottom-[max(0.875rem,env(safe-area-inset-bottom))] left-1/2 z-30 w-[calc(100vw-24px)] max-w-[440px] -translate-x-1/2 rounded-2xl border border-line bg-surface/95 p-1.5 shadow-[var(--shadow-lg)] backdrop-blur-md"
 		>
 			<div class="grid grid-cols-4 gap-1">
 				<button

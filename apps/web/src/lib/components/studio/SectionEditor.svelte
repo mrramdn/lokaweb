@@ -213,7 +213,7 @@
 			<textarea
 				id="input-subheadline"
 				name="heroSubheadline"
-				rows={3}
+				rows={4}
 				value={spec.hero.subheadline}
 				oninput={(e) => onmutate((d) => { d.hero.subheadline = e.currentTarget.value; d.meta.sources.hero = 'pemilik'; })}
 				class="mt-1 w-full resize-none rounded-xl border border-control bg-surface p-3 text-sm text-ink"

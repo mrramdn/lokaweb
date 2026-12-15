@@ -278,7 +278,7 @@
 	</footer>
 
 	{#if totalItems > 0}
-		<div class="sticky bottom-3 z-30 mx-auto max-w-md px-4 pb-2">
+		<div class="sticky z-20 mx-auto max-w-md px-4 pb-2 {mode === 'preview' ? 'bottom-24' : 'bottom-3'}">
 			<button type="button" onclick={() => (cartOpen = true)} class="flex min-h-[52px] w-full items-center justify-between gap-3 rounded-2xl bg-[#15803d] px-5 text-sm font-semibold text-white shadow-[var(--shadow-lg)]">
 				<span class="inline-flex items-center gap-2"><ShoppingBag class="h-4 w-4" aria-hidden="true" /><span class="tabular-nums">{totalItems} item</span></span>
 				<span class="tabular-nums">{formatRupiah(totalAmount)} &rarr;</span>
