@@ -272,26 +272,54 @@
 
 	<main class="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
 		<!-- Step progress indicator -->
-		<div class="mb-8 grid grid-cols-3 gap-2 text-xs font-semibold">
-			{#each [
-				{ n: 1, label: 'Cerita / Desain' },
-				{ n: 2, label: 'Detail Usaha' },
-				{ n: 3, label: 'Siapkan Website' }
-			] as s (s.n)}
-				<div class="flex min-w-0 flex-col items-center gap-1.5 text-center sm:flex-row sm:gap-2 sm:text-left">
-					<span
-						class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs {step > s.n
-							? 'bg-success text-white'
-							: step === s.n
-								? 'bg-accent text-white'
-								: 'border border-line bg-surface text-ink-muted'}"
+		<nav aria-label="Langkah pembuatan website" class="relative mb-7">
+			<div
+				aria-hidden="true"
+				class="pointer-events-none absolute top-4 right-[16.666%] left-[16.666%] h-px bg-line sm:hidden"
+			>
+				<div
+					class="h-full bg-success/70 transition-all duration-300"
+					style="width: {step === 1 ? '0%' : step === 2 ? '50%' : '100%'};"
+				></div>
+			</div>
+			<ol class="relative grid grid-cols-3 gap-2 text-xs font-semibold sm:flex sm:items-center sm:gap-3">
+				{#each [
+					{ n: 1, label: 'Cerita / Desain' },
+					{ n: 2, label: 'Detail Usaha' },
+					{ n: 3, label: 'Siapkan Website' }
+				] as s, idx (s.n)}
+					{#if idx > 0}
+						<li
+							aria-hidden="true"
+							class="hidden h-px flex-1 transition-colors duration-200 sm:block {step > idx ? 'bg-success/65' : 'bg-line'}"
+						></li>
+					{/if}
+					<li
+						aria-current={step === s.n ? 'step' : undefined}
+						class="relative z-10 flex min-w-0 flex-col items-center gap-1.5 text-center sm:shrink-0 sm:flex-row sm:gap-2.5 sm:text-left"
 					>
-						{#if step > s.n}<Check class="h-4 w-4" aria-hidden="true" />{:else}{s.n}{/if}
-					</span>
-					<span class="max-w-full truncate {step === s.n ? 'text-ink' : 'text-ink-muted'}">{s.label}</span>
-				</div>
-			{/each}
-		</div>
+						<span
+							class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full tabular-nums text-xs transition-colors {step > s.n
+								? 'bg-success text-white'
+								: step === s.n
+									? 'bg-accent text-white shadow-[var(--shadow-xs)]'
+									: 'border border-line bg-surface text-ink-muted'}"
+						>
+							{#if step > s.n}<Check class="h-4 w-4" aria-hidden="true" />{:else}{s.n}{/if}
+						</span>
+						<span
+							class="max-w-full truncate text-[12px] sm:text-[13px] {step === s.n
+								? 'text-ink'
+								: step > s.n
+									? 'text-ink-secondary'
+									: 'text-ink-muted'}"
+						>
+							{s.label}
+						</span>
+					</li>
+				{/each}
+			</ol>
+		</nav>
 
 		{#if step === 1}
 			<div class="rounded-3xl border border-line bg-surface p-6 shadow-[var(--shadow-sm)] sm:p-8">
