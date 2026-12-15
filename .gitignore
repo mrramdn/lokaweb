@@ -1,0 +1,29 @@
+# Rust build artifacts
+target/
+bin/
+
+# Node / SvelteKit
+node_modules/
+apps/web/.svelte-kit/
+apps/web/build/
+apps/web/.env
+.pnpm-store/
+
+# Runtime SQLite database & user-generated uploads
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/uploads/*
+!data/uploads/.gitkeep
+
+# Local secrets
+.env
+.env*.local
+
+# Reference competition artifacts kept locally
+research.zip
+*.fig
+
+# OS & editor
+.DS_Store
+*.log

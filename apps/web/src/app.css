@@ -1,0 +1,263 @@
+@import "tailwindcss";
+
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-serif: "Newsreader", Georgia, serif;
+  --font-fraunces: "Fraunces", Georgia, serif;
+  --font-dm: "DM Sans", system-ui, sans-serif;
+
+  /* Warm, calm light mode inspired by Durable & Hostinger */
+  --bg-canvas: #faf9f6;
+  --bg-surface: #ffffff;
+  --bg-tonal: #f3f2ee;
+  --bg-elevated: #ecebe5;
+  --border-subtle: #e5e4de;
+  --border-control: #8b8f99;
+
+  --ink-primary: #1f2328;
+  --ink-secondary: #525866;
+  --ink-muted: #656d7c;
+
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-ink: #1d4ed8;
+  --accent-tint: #eff6ff;
+
+  --success: #15803d;
+  --success-bg: #ecfdf3;
+  --warning: #a16207;
+  --warning-bg: #fef9c3;
+  --danger: #b91c1c;
+  --danger-bg: #fef2f2;
+
+  --wa-green: #15803d;
+  --wa-green-hover: #166534;
+
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 4px 14px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 12px 32px rgba(15, 23, 42, 0.08);
+  --shadow-lg: 0 24px 56px rgba(15, 23, 42, 0.12);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Calm, comfortable deep slate dark mode (never harsh #000 or neon glare) */
+  --bg-canvas: #0e1117;
+  --bg-surface: #161b26;
+  --bg-tonal: #1c2331;
+  --bg-elevated: #242d3f;
+  --border-subtle: #2b3447;
+  --border-control: #526079;
+
+  --ink-primary: #f1f4f8;
+  --ink-secondary: #c0cad8;
+  --ink-muted: #8f9db3;
+
+  --accent: #3b82f6;
+  --accent-hover: #2563eb;
+  --accent-ink: #7cb3ff;
+  --accent-tint: #192a46;
+
+  --success: #34d399;
+  --success-bg: #122e25;
+  --warning: #fbbf24;
+  --warning-bg: #36290c;
+  --danger: #f87171;
+  --danger-bg: #3b191b;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.55);
+}
+
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-tonal: var(--bg-tonal);
+  --color-elevated: var(--bg-elevated);
+  --color-line: var(--border-subtle);
+  --color-control: var(--border-control);
+  --color-ink: var(--ink-primary);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-tint: var(--accent-tint);
+  --color-success: var(--success);
+  --color-success-bg: var(--success-bg);
+  --color-warning: var(--warning);
+  --color-warning-bg: var(--warning-bg);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-wa: var(--wa-green);
+  --color-wa-hover: var(--wa-green-hover);
+  --font-sans: var(--font-sans);
+  --font-serif: var(--font-serif);
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-size: 16px;
+  line-height: 1.6;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Native <dialog> scroll lock & backdrop */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background: rgba(15, 23, 42, 0.56);
+  backdrop-filter: blur(3px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+:where(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
+  font-size: max(1rem, 1em);
+}
+
+/* Container-driven preview frame for Studio & Showcase */
+.site-preview-frame {
+  container-type: inline-size;
+  container-name: site;
+}
+
+.site-canvas {
+  color-scheme: light;
+  font-family: var(--site-body-font, var(--font-sans));
+  background-color: var(--site-bg, #ffffff);
+  color: var(--site-ink, #1f2328);
+}
+
+.site-heading-font {
+  font-family: var(--site-heading-font, var(--font-sans));
+}
+
+.studio-canvas-grid {
+  background-color: var(--bg-tonal);
+  background-image: radial-gradient(color-mix(in srgb, var(--ink-muted) 22%, transparent) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.site-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+}
+
+.site-grid-3 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+}
+
+.site-hero-split {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2rem;
+  align-items: center;
+}
+
+.site-nav-links {
+  display: none;
+}
+
+.site-pad-x {
+  padding-inline: 1.25rem;
+}
+
+.site-hero-title {
+  font-size: clamp(1.85rem, 4.4cqi, 3.15rem);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+}
+
+@container site (min-width: 640px) {
+  .site-grid-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .site-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .site-pad-x {
+    padding-inline: 2rem;
+  }
+}
+
+@container site (min-width: 900px) {
+  .site-grid-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .site-hero-split {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    gap: 3rem;
+  }
+  .site-nav-links {
+    display: flex;
+  }
+  .site-pad-x {
+    padding-inline: 3rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  @page {
+    size: A6 portrait;
+    margin: 8mm;
+  }
+  body * {
+    visibility: hidden !important;
+  }
+  .print-qr-standee,
+  .print-qr-standee * {
+    visibility: visible !important;
+  }
+  .print-qr-standee {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1 !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+}

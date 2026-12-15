@@ -1,0 +1,18 @@
+{
+  "name": "lokaweb-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LokaWeb monorepo: Rust (Axum + SQLx PostgreSQL) backend and SvelteKit 2 (Svelte 5) frontend",
+  "scripts": {
+    "dev:api": "cargo run --manifest-path apps/api/Cargo.toml",
+    "dev:web": "pnpm --filter @lokaweb/web dev",
+    "build:api": "cargo build --release --manifest-path apps/api/Cargo.toml",
+    "build:web": "pnpm --filter @lokaweb/web build",
+    "build": "pnpm build:api && pnpm build:web",
+    "check:api": "cargo clippy --workspace --all-targets -- -D warnings",
+    "check:web": "pnpm --filter @lokaweb/web check",
+    "check": "pnpm check:api && pnpm check:web",
+    "test:api": "cargo test --workspace",
+    "test": "pnpm test:api"
+  }
+}
