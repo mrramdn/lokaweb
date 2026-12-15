@@ -196,20 +196,23 @@
 			/>
 		</div>
 
-		<label class="block text-xs font-medium text-ink">
+		<label for="input-headline" class="block text-xs font-medium text-ink">
 			Judul Utama
-			<input
+			<textarea
 				id="input-headline"
-				type="text"
+				name="heroHeadline"
+				rows={2}
 				value={spec.hero.headline}
 				oninput={(e) => onmutate((d) => { d.hero.headline = e.currentTarget.value; d.meta.sources.hero = 'pemilik'; })}
-				class="mt-1 min-h-[42px] w-full rounded-xl border border-control bg-surface px-3 text-sm text-ink"
-			/>
+				class="mt-1 w-full resize-none rounded-xl border border-control bg-surface px-3 py-2.5 text-sm leading-snug text-ink"
+			></textarea>
 		</label>
 
-		<label class="block text-xs font-medium text-ink">
+		<label for="input-subheadline" class="block text-xs font-medium text-ink">
 			Penjelasan Singkat
 			<textarea
+				id="input-subheadline"
+				name="heroSubheadline"
 				rows={3}
 				value={spec.hero.subheadline}
 				oninput={(e) => onmutate((d) => { d.hero.subheadline = e.currentTarget.value; d.meta.sources.hero = 'pemilik'; })}
@@ -218,18 +221,22 @@
 		</label>
 
 		<div class="space-y-3">
-			<label class="block text-xs font-medium text-ink">
+			<label for="input-cta" class="block text-xs font-medium text-ink">
 				Teks Tombol Utama
 				<input
+					id="input-cta"
+					name="heroCtaLabel"
 					type="text"
 					value={spec.hero.ctaLabel}
 					oninput={(e) => onmutate((d) => (d.hero.ctaLabel = e.currentTarget.value))}
 					class="mt-1 min-h-[40px] w-full rounded-xl border border-control bg-surface px-3 text-sm text-ink"
 				/>
 			</label>
-			<label class="block text-xs font-medium text-ink">
+			<label for="input-badge" class="block text-xs font-medium text-ink">
 				Label Kecil Atas
 				<input
+					id="input-badge"
+					name="heroBadgeText"
 					type="text"
 					placeholder="Mis. Buka Tiap Hari"
 					value={spec.hero.badgeText}
@@ -249,10 +256,11 @@
 		</div>
 
 		<div>
-			<label class="block text-xs font-medium text-ink">
+			<label for="input-wa" class="block text-xs font-medium text-ink">
 				Nomor WhatsApp Pesanan
 				<input
 					id="input-wa"
+					name="whatsapp"
 					type="tel"
 					inputmode="numeric"
 					value={spec.business.whatsapp}
@@ -268,10 +276,11 @@
 		</div>
 
 		<div class="grid grid-cols-3 gap-2">
-			<label class="col-span-2 block text-xs font-medium text-ink">
+			<label for="input-city" class="col-span-2 block text-xs font-medium text-ink">
 				Kota Usaha
 				<input
 					id="input-city"
+					name="city"
 					type="text"
 					value={spec.business.location.city}
 					placeholder="Mis. Makassar"
@@ -279,9 +288,11 @@
 					class="mt-1 min-h-[42px] w-full rounded-xl border border-control bg-surface px-3 text-sm text-ink"
 				/>
 			</label>
-			<label class="block text-xs font-medium text-ink">
+			<label for="input-tz" class="block text-xs font-medium text-ink">
 				Zona Waktu
 				<select
+					id="input-tz"
+					name="timezone"
 					value={spec.business.timezone}
 					onchange={(e) => onmutate((d) => (d.business.timezone = e.currentTarget.value as Timezone))}
 					class="mt-1 min-h-[42px] w-full rounded-xl border border-control bg-surface px-2 text-xs text-ink"
@@ -293,9 +304,11 @@
 			</label>
 		</div>
 
-		<label class="block text-xs font-medium text-ink">
+		<label for="input-address" class="block text-xs font-medium text-ink">
 			Alamat Lengkap
 			<textarea
+				id="input-address"
+				name="address"
 				rows={2}
 				value={spec.business.location.address}
 				placeholder="Nama jalan, nomor, patokan sekitar"
@@ -374,9 +387,11 @@
 			<p class="mt-0.5 text-xs text-ink-muted">Ceritakan singkat usahamu serta cara bayar yang diterima.</p>
 		</div>
 
-		<label class="block text-xs font-medium text-ink">
+		<label for="input-tagline" class="block text-xs font-medium text-ink">
 			Tagline Usaha
 			<input
+				id="input-tagline"
+				name="businessTagline"
 				type="text"
 				value={spec.business.tagline}
 				oninput={(e) => onmutate((d) => { d.business.tagline = e.currentTarget.value; d.meta.sources.tagline = 'pemilik'; })}
@@ -384,9 +399,11 @@
 			/>
 		</label>
 
-		<label class="block text-xs font-medium text-ink">
+		<label for="input-story" class="block text-xs font-medium text-ink">
 			Cerita Singkat Usaha
 			<textarea
+				id="input-story"
+				name="businessStory"
 				rows={4}
 				value={spec.business.story}
 				oninput={(e) => onmutate((d) => { d.business.story = e.currentTarget.value; d.meta.sources.story = 'pemilik'; })}
