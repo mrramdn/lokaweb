@@ -1,5 +1,7 @@
 <script lang="ts">
 	import {
+		Check,
+		ChevronDown,
 		ChevronLeft,
 		ChevronRight,
 		FileText,
@@ -9,6 +11,7 @@
 		RotateCcw,
 		Search,
 		ShoppingBag,
+		SlidersHorizontal,
 		Tag,
 		X
 	} from 'lucide-svelte';
@@ -52,6 +55,10 @@
 	let activeCat = $state('Semua');
 	let query = $state('');
 	let sortBy = $state<SortOption>('default');
+	let filterMenuOpen = $state(false);
+	let searchOpen = $state(false);
+	let filterMenuEl = $state<HTMLElement | undefined>(undefined);
+	let searchInputEl = $state<HTMLInputElement | undefined>(undefined);
 	let selected = $state<SiteProduct | null>(null);
 	let spotlightIdx = $state(0);
 	let spotlightTilt = $state('');
@@ -129,12 +136,64 @@
 		filtered[Math.min(spotlightIdx, Math.max(0, filtered.length - 1))] ?? null
 	);
 
+	const SORT_OPTIONS: Array<{ id: SortOption; labelId: string; labelEn: string }> = [
+		{ id: 'default', labelId: 'Urutan Toko', labelEn: 'Store Order' },
+		{ id: 'promo', labelId: 'Diskon & Terlaris', labelEn: 'Deals & Popular' },
+		{ id: 'price_asc', labelId: 'Harga: Termurah', labelEn: 'Price: Low to High' },
+		{ id: 'price_desc', labelId: 'Harga: Tertinggi', labelEn: 'Price: High to Low' },
+		{ id: 'name_asc', labelId: 'Nama A-Z', labelEn: 'Name A-Z' }
+	];
+
+	let showCategoriesInBar = $derived(categories.length > 2);
+	let activeAdvancedCount = $derived(
+		(showCategoriesInBar && activeHighlight !== 'all' ? 1 : 0) + (sortBy !== 'default' ? 1 : 0)
+	);
+
+	function sortLabel(s: SortOption): string {
+		const found = SORT_OPTIONS.find((o) => o.id === s) ?? SORT_OPTIONS[0];
+		return isEn ? found.labelEn : found.labelId;
+	}
+
+	function highlightLabel(h: HighlightFilter): string {
+		if (h === 'diskon') return isEn ? 'On Sale' : 'Sedang Diskon';
+		if (h === 'terlaris') return isEn ? 'Best Seller' : 'Paling Laris';
+		if (h === 'baru') return isEn ? 'New' : 'Baru';
+		if (h === 'terbatas') return isEn ? 'Limited' : 'Stok Terbatas';
+		if (h === 'rekomendasi') return isEn ? 'Featured' : 'Rekomendasi';
+		return isEn ? 'All' : 'Semua';
+	}
+
+	function openSearch() {
+		searchOpen = true;
+		filterMenuOpen = false;
+		requestAnimationFrame(() => searchInputEl?.focus());
+	}
+
+	function closeSearch() {
+		query = '';
+		searchOpen = false;
+	}
+
+	function handleWindowClick(e: MouseEvent) {
+		if (filterMenuOpen && filterMenuEl && !filterMenuEl.contains(e.target as Node)) {
+			filterMenuOpen = false;
+		}
+	}
+
+	function handleWindowKeydown(e: KeyboardEvent) {
+		if (e.key === 'Escape' && filterMenuOpen) {
+			filterMenuOpen = false;
+		}
+	}
+
 	function resetFilters() {
 		activeHighlight = 'all';
 		activeCat = 'Semua';
 		query = '';
 		sortBy = 'default';
 		spotlightIdx = 0;
+		filterMenuOpen = false;
+		searchOpen = false;
 	}
 
 	function selectHighlight(f: HighlightFilter) {
@@ -165,6 +224,8 @@
 		carouselEl.scrollBy({ left: dir * step, behavior: 'smooth' });
 	}
 </script>
+
+<svelte:window onclick={handleWindowClick} onkeydown={handleWindowKeydown} />
 
 <section
 	id="katalog"
@@ -332,126 +393,252 @@
 		</div>
 	{/if}
 
-	<!-- Customer Filter, Search & Sort Controls -->
-	{#if visibleProducts.length > 0}
-		<div class="mt-6 space-y-3 rounded-2xl border p-3.5 sm:p-4" style="border-color: var(--site-border); background: var(--site-surface);">
-			{#if visibleProducts.length >= 2}
-				<div class="site-filter-bar justify-between">
-					<search class="relative flex-1">
-						<Search class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" style="color: var(--site-ink-muted);" aria-hidden="true" />
-						<input
-							id="catalog-search"
-							name="catalogSearch"
-							type="search"
-							bind:value={query}
-							aria-label={isEn ? 'Search catalog' : 'Cari produk atau layanan'}
-							placeholder={isEn ? 'Search product name or ingredient...' : 'Cari nama produk, rasa, atau kata kunci...'}
-							class="min-h-[42px] w-full rounded-xl border pr-9 pl-9 text-sm"
-							style="border-color: var(--site-border); background: var(--site-bg); color: var(--site-ink);"
-						/>
-						{#if query}
+	<!-- Calm Single-Line Customer Filter Toolbar -->
+	{#if visibleProducts.length >= 2 || isFiltering}
+		<div class="relative z-20 mt-7">
+			<div class="site-filter-bar border-b pb-3" style="border-color: var(--site-border);">
+				<!-- Left: Borderless text tabs (active only gets primary pill) -->
+				<div class="landing-scroll-strip flex min-w-0 flex-1 items-center gap-1 overflow-x-auto" role="group" aria-label={showCategoriesInBar ? (isEn ? 'Filter by category' : 'Filter kategori') : (isEn ? 'Filter by highlight' : 'Filter label produk')}>
+					{#if showCategoriesInBar}
+						{#each categories as cat (cat)}
+							{@const active = activeCat === cat}
 							<button
 								type="button"
-								onclick={() => (query = '')}
-								aria-label={isEn ? 'Clear search' : 'Hapus pencarian'}
-								class="absolute top-1/2 right-2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full hover:opacity-75"
-								style="color: var(--site-ink-muted);"
+								onclick={() => {
+									activeCat = cat;
+									spotlightIdx = 0;
+								}}
+								aria-pressed={active}
+								class="min-h-[34px] shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs transition-colors {active ? 'font-semibold' : 'font-medium opacity-80 hover:opacity-100'}"
+								style={active
+									? 'background: var(--site-primary); color: var(--site-primary-ink);'
+									: 'background: transparent; color: var(--site-ink-muted);'}
 							>
-								<X class="h-3.5 w-3.5" aria-hidden="true" />
+								{cat === 'Semua' ? (isEn ? 'All' : 'Semua') : cat}
 							</button>
-						{/if}
-					</search>
-
-					<div class="flex items-center gap-2">
-						<label for="catalog-sort" class="shrink-0 text-xs font-medium" style="color: var(--site-ink-muted);">
-							{isEn ? 'Sort:' : 'Urutkan:'}
-						</label>
-						<select
-							id="catalog-sort"
-							name="catalogSort"
-							bind:value={sortBy}
-							onchange={() => (spotlightIdx = 0)}
-							class="min-h-[42px] flex-1 rounded-xl border px-3 text-xs font-semibold sm:flex-none"
-							style="border-color: var(--site-border); background: var(--site-bg); color: var(--site-ink);"
-						>
-							<option value="default">{isEn ? 'Store Order' : 'Urutan Toko'}</option>
-							<option value="promo">{isEn ? 'Deals & Popular' : 'Diskon & Terlaris'}</option>
-							<option value="price_asc">{isEn ? 'Price: Low to High' : 'Harga: Termurah'}</option>
-							<option value="price_desc">{isEn ? 'Price: High to Low' : 'Harga: Tertinggi'}</option>
-							<option value="name_asc">{isEn ? 'Name A-Z' : 'Nama A-Z'}</option>
-						</select>
-					</div>
-				</div>
-			{/if}
-
-			{#if highlightPills.length > 0}
-				<div class="flex flex-wrap items-center gap-2" role="group" aria-label={isEn ? 'Filter by highlight' : 'Filter label produk'}>
-					<button
-						type="button"
-						onclick={() => selectHighlight('all')}
-						aria-pressed={activeHighlight === 'all'}
-						class="min-h-[36px] rounded-full border px-3.5 text-xs font-semibold transition-colors"
-						style={activeHighlight === 'all'
-							? 'background: var(--site-primary); color: var(--site-primary-ink); border-color: var(--site-primary);'
-							: 'background: var(--site-bg); color: var(--site-ink); border-color: var(--site-border);'}
-					>
-						{isEn ? 'All' : 'Semua'}
-					</button>
-					{#each highlightPills as pill (pill.id)}
+						{/each}
+					{:else if highlightPills.length > 0}
 						<button
 							type="button"
-							onclick={() => selectHighlight(pill.id)}
-							aria-pressed={activeHighlight === pill.id}
-							class="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors"
-							style={activeHighlight === pill.id
-								? 'background: var(--site-primary); color: var(--site-primary-ink); border-color: var(--site-primary);'
-								: 'background: var(--site-bg); color: var(--site-ink); border-color: var(--site-border);'}
+							onclick={() => selectHighlight('all')}
+							aria-pressed={activeHighlight === 'all'}
+							class="min-h-[34px] shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs transition-colors {activeHighlight === 'all' ? 'font-semibold' : 'font-medium opacity-80 hover:opacity-100'}"
+							style={activeHighlight === 'all'
+								? 'background: var(--site-primary); color: var(--site-primary-ink);'
+								: 'background: transparent; color: var(--site-ink-muted);'}
 						>
-							<span>{pill.label}</span>
-							<span class="rounded-full px-1.5 py-0.5 tabular-nums text-[10px]" style={activeHighlight === pill.id ? 'background: color-mix(in srgb, var(--site-primary-ink) 18%, transparent);' : 'background: var(--site-surface-alt);'}>
-								{pill.count}
-							</span>
+							{isEn ? 'All' : 'Semua'}
 						</button>
-					{/each}
+						{#each highlightPills as pill (pill.id)}
+							{@const active = activeHighlight === pill.id}
+							<button
+								type="button"
+								onclick={() => selectHighlight(pill.id)}
+								aria-pressed={active}
+								class="min-h-[34px] shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs transition-colors {active ? 'font-semibold' : 'font-medium opacity-80 hover:opacity-100'}"
+								style={active
+									? 'background: var(--site-primary); color: var(--site-primary-ink);'
+									: 'background: transparent; color: var(--site-ink-muted);'}
+							>
+								{pill.label} <span class="tabular-nums opacity-75">· {pill.count}</span>
+							</button>
+						{/each}
+					{/if}
 				</div>
-			{/if}
 
-			{#if categories.length > 2}
-				<div class="flex flex-wrap gap-2 border-t pt-2.5" style="border-color: var(--site-border);" role="group" aria-label={isEn ? 'Filter by category' : 'Filter kategori'}>
-					{#each categories as cat}
+				<!-- Right: Expandable Search + Custom Filter & Sort Popover -->
+				<div class="flex shrink-0 items-center justify-end gap-2">
+					<button
+						type="button"
+						onclick={() => (searchOpen || query ? closeSearch() : openSearch())}
+						aria-expanded={searchOpen || Boolean(query)}
+						class="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors"
+						style={searchOpen || query
+							? 'border-color: var(--site-primary); background: var(--site-surface-alt); color: var(--site-ink);'
+							: 'border-color: var(--site-border); background: transparent; color: var(--site-ink);'}
+					>
+						<Search class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+						<span>{isEn ? 'Search' : 'Cari'}</span>
+					</button>
+
+					<div class="relative" bind:this={filterMenuEl}>
 						<button
 							type="button"
 							onclick={() => {
-								activeCat = cat;
-								spotlightIdx = 0;
+								filterMenuOpen = !filterMenuOpen;
+								if (filterMenuOpen && !query) searchOpen = false;
 							}}
-							aria-pressed={activeCat === cat}
-							class="min-h-[34px] rounded-full border px-3.5 text-xs font-medium transition-colors"
-							style={activeCat === cat
-								? 'background: var(--site-primary); color: var(--site-primary-ink); border-color: var(--site-primary);'
-								: 'background: var(--site-bg); color: var(--site-ink); border-color: var(--site-border);'}
+							aria-haspopup="menu"
+							aria-expanded={filterMenuOpen}
+							class="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors"
+							style={filterMenuOpen || activeAdvancedCount > 0
+								? 'border-color: var(--site-primary); background: var(--site-surface-alt); color: var(--site-ink);'
+								: 'border-color: var(--site-border); background: transparent; color: var(--site-ink);'}
 						>
-							{cat === 'Semua' ? (isEn ? 'All Categories' : 'Semua Kategori') : cat}
+							<SlidersHorizontal class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+							<span>{isEn ? 'Filter & Sort' : 'Filter & Urutkan'}</span>
+							{#if activeAdvancedCount > 0}
+								<span
+									class="tabular-nums rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none"
+									style="background: var(--site-primary); color: var(--site-primary-ink);"
+								>
+									{activeAdvancedCount}
+								</span>
+							{/if}
+							<ChevronDown class="h-3.5 w-3.5 shrink-0 transition-transform {filterMenuOpen ? 'rotate-180' : ''}" aria-hidden="true" />
 						</button>
-					{/each}
+
+						{#if filterMenuOpen}
+							<div
+								role="menu"
+								aria-label={isEn ? 'Filter and sort catalog' : 'Filter dan urutkan katalog'}
+								class="absolute right-0 top-[calc(100%+8px)] z-40 w-[272px] max-w-[calc(100vw-32px)] rounded-2xl border p-3 shadow-[var(--shadow-lg)]"
+								style="border-color: var(--site-border); background: var(--site-surface); color: var(--site-ink);"
+							>
+								{#if showCategoriesInBar && highlightPills.length > 0}
+									<div>
+										<p class="text-[11px] font-semibold" style="color: var(--site-ink-muted);">
+											{isEn ? 'Product Labels' : 'Label Produk'}
+										</p>
+										<div class="mt-2 flex flex-wrap gap-1.5">
+											<button
+												type="button"
+												onclick={() => {
+													selectHighlight('all');
+													filterMenuOpen = false;
+												}}
+												aria-pressed={activeHighlight === 'all'}
+												class="min-h-[32px] rounded-full border px-3 text-xs font-medium transition-colors"
+												style={activeHighlight === 'all'
+													? 'background: var(--site-primary); color: var(--site-primary-ink); border-color: var(--site-primary);'
+													: 'background: var(--site-bg); color: var(--site-ink); border-color: var(--site-border);'}
+											>
+												{isEn ? 'All' : 'Semua'}
+											</button>
+											{#each highlightPills as pill (pill.id)}
+												{@const active = activeHighlight === pill.id}
+												<button
+													type="button"
+													onclick={() => {
+														selectHighlight(pill.id);
+														filterMenuOpen = false;
+													}}
+													aria-pressed={active}
+													class="min-h-[32px] rounded-full border px-3 text-xs font-medium transition-colors"
+													style={active
+														? 'background: var(--site-primary); color: var(--site-primary-ink); border-color: var(--site-primary);'
+														: 'background: var(--site-bg); color: var(--site-ink); border-color: var(--site-border);'}
+												>
+													{pill.label} <span class="tabular-nums opacity-75">({pill.count})</span>
+												</button>
+											{/each}
+										</div>
+									</div>
+								{/if}
+
+								<div class={showCategoriesInBar && highlightPills.length > 0 ? 'mt-3 border-t pt-3' : ''} style="border-color: var(--site-border);">
+									<p class="text-[11px] font-semibold" style="color: var(--site-ink-muted);">
+										{isEn ? 'Sort By' : 'Urutkan'}
+									</p>
+									<div class="mt-1.5 space-y-0.5">
+										{#each SORT_OPTIONS as opt (opt.id)}
+											{@const active = sortBy === opt.id}
+											<button
+												type="button"
+												role="menuitemradio"
+												aria-checked={active}
+												onclick={() => {
+													sortBy = opt.id;
+													spotlightIdx = 0;
+													filterMenuOpen = false;
+												}}
+												class="flex min-h-[34px] w-full items-center justify-between rounded-xl px-2.5 text-left text-xs transition-colors"
+												style={active
+													? 'background: var(--site-surface-alt); color: var(--site-ink); font-weight: 600;'
+													: 'background: transparent; color: var(--site-ink-muted);'}
+											>
+												<span>{isEn ? opt.labelEn : opt.labelId}</span>
+												{#if active}
+													<Check class="h-3.5 w-3.5 shrink-0" style="color: var(--site-primary);" aria-hidden="true" />
+												{/if}
+											</button>
+										{/each}
+									</div>
+								</div>
+							</div>
+						{/if}
+					</div>
 				</div>
+			</div>
+
+			{#if searchOpen || query}
+				<search class="relative mt-3 block">
+					<Search class="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2" style="color: var(--site-ink-muted);" aria-hidden="true" />
+					<input
+						id="catalog-search"
+						name="catalogSearch"
+						bind:this={searchInputEl}
+						type="search"
+						bind:value={query}
+						aria-label={isEn ? 'Search catalog' : 'Cari produk atau layanan'}
+						placeholder={isEn ? 'Search product name or ingredient...' : 'Cari nama produk atau kata kunci...'}
+						class="min-h-[40px] w-full rounded-xl border pr-9 pl-10 text-sm"
+						style="border-color: var(--site-border); background: var(--site-surface); color: var(--site-ink);"
+					/>
+					<button
+						type="button"
+						onclick={closeSearch}
+						aria-label={isEn ? 'Close search' : 'Tutup pencarian'}
+						class="absolute top-1/2 right-2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full hover:opacity-75"
+						style="color: var(--site-ink-muted);"
+					>
+						<X class="h-3.5 w-3.5" aria-hidden="true" />
+					</button>
+				</search>
 			{/if}
 
 			{#if isFiltering}
-				<div class="flex flex-wrap items-center justify-between gap-2 border-t pt-2.5 text-xs" style="border-color: var(--site-border); color: var(--site-ink-muted);">
-					<span>
-						{isEn
-							? `Showing ${filtered.length} of ${visibleProducts.length} items`
-							: `Menampilkan ${filtered.length} dari ${visibleProducts.length} produk`}
-					</span>
+				<div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs" style="color: var(--site-ink-muted);">
+					<div class="flex flex-wrap items-center gap-1.5">
+						<span>
+							{isEn
+								? `Showing ${filtered.length} of ${visibleProducts.length}`
+								: `Menampilkan ${filtered.length} dari ${visibleProducts.length} produk`}
+						</span>
+						{#if activeHighlight !== 'all'}
+							<button
+								type="button"
+								onclick={() => selectHighlight('all')}
+								class="inline-flex min-h-[24px] items-center gap-1 rounded-full px-2.5 text-[11px] font-medium hover:opacity-80"
+								style="background: var(--site-surface-alt); color: var(--site-ink);"
+							>
+								<span>{highlightLabel(activeHighlight)}</span>
+								<X class="h-3 w-3" aria-hidden="true" />
+							</button>
+						{/if}
+						{#if sortBy !== 'default'}
+							<button
+								type="button"
+								onclick={() => {
+									sortBy = 'default';
+									spotlightIdx = 0;
+								}}
+								class="inline-flex min-h-[24px] items-center gap-1 rounded-full px-2.5 text-[11px] font-medium hover:opacity-80"
+								style="background: var(--site-surface-alt); color: var(--site-ink);"
+							>
+								<span>{sortLabel(sortBy)}</span>
+								<X class="h-3 w-3" aria-hidden="true" />
+							</button>
+						{/if}
+					</div>
 					<button
 						type="button"
 						onclick={resetFilters}
-						class="inline-flex min-h-[30px] items-center gap-1 rounded-full border px-3 font-semibold hover:opacity-85"
-						style="border-color: var(--site-border); background: var(--site-bg); color: var(--site-ink);"
+						class="inline-flex min-h-[28px] items-center gap-1 font-semibold hover:underline"
+						style="color: var(--site-primary);"
 					>
 						<RotateCcw class="h-3 w-3" aria-hidden="true" />
-						{isEn ? 'Reset filter' : 'Reset filter'}
+						{isEn ? 'Reset' : 'Reset'}
 					</button>
 				</div>
 			{/if}
