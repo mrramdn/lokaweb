@@ -1257,7 +1257,9 @@
 		{@const modalStrike = selected.price > 0 && Number(selected.originalPrice ?? 0) > selected.price}
 		<div class="space-y-4">
 			{#if selected.imageUrl}
-				<img src={selected.imageUrl} alt={selected.name} class="aspect-[4/3] w-full rounded-xl object-cover" />
+				<div class="flex max-h-[340px] items-center justify-center overflow-hidden rounded-xl border border-line bg-tonal">
+					<img src={selected.imageUrl} alt={selected.name} class="max-h-[340px] w-full object-contain" />
+				</div>
 			{/if}
 			{#if modalBadge}
 				<span class="inline-flex rounded-full px-2.5 py-1 text-xs font-bold" style="background: {modalBadge.bg}; color: {modalBadge.fg};">
