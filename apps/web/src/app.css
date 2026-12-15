@@ -124,7 +124,21 @@ body {
 
 /* Native <dialog> scroll lock & backdrop */
 dialog:modal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  right: auto;
+  bottom: auto;
+  margin: 0;
+  translate: -50% -50%;
+  max-height: calc(100dvh - 32px);
   overscroll-behavior: contain;
+}
+
+dialog[open] {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition: opacity 160ms ease-out, transform 160ms ease-out;
 }
 
 dialog::backdrop {
@@ -132,6 +146,18 @@ dialog::backdrop {
   backdrop-filter: blur(3px);
   overflow: hidden;
   overscroll-behavior: contain;
+  opacity: 1;
+  transition: opacity 160ms ease-out;
+}
+
+@starting-style {
+  dialog[open] {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  dialog::backdrop {
+    opacity: 0;
+  }
 }
 
 :where(a, button, input, select, textarea, summary):focus-visible {

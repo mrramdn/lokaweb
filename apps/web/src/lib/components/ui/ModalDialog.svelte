@@ -45,7 +45,7 @@
 		if (dialogEl) dialogEl.returnValue = '';
 		onclose();
 	}}
-	class="m-auto w-[calc(100vw-24px)] {sizeMap[size]} rounded-2xl border border-line bg-surface p-0 text-ink shadow-[var(--shadow-lg)] open:flex open:max-h-[90dvh] open:flex-col"
+	class="w-[calc(100vw-24px)] {sizeMap[size]} rounded-2xl border border-line bg-surface p-0 text-ink shadow-[var(--shadow-lg)] open:flex open:flex-col"
 >
 	<header class="flex shrink-0 items-start justify-between gap-4 border-b border-line px-5 py-4 sm:px-6">
 		<div class="min-w-0">
