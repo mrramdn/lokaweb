@@ -1,11 +1,14 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
 	import {
 		ArrowRight,
 		Check,
-		CheckCircle2,
 		ChevronDown,
+		ChevronLeft,
+		ChevronRight,
 		ExternalLink,
+		LayoutGrid,
 		Monitor,
 		Smartphone
 	} from 'lucide-svelte';
@@ -16,19 +19,31 @@
 	import SiteRenderer from '$lib/components/renderer/SiteRenderer.svelte';
 	import {
 		CATALOG_STYLE_META,
-		CATEGORY_LABELS,
+		SITE_PALETTES,
 		catalogStyleLabel,
 		resolveCatalogStyle,
 		type CatalogStyle,
 		type LayoutId,
 		type SiteRecord
 	} from '$lib/types/site';
+	import { formatRupiah } from '$lib/utils/format';
 	import { animateShowcaseSwap, initLandingMotion } from '$lib/utils/landingMotion';
 
 	let { data }: { data: PageData } = $props();
 
 	let showcaseSites = $derived(data.showcaseSites ?? []);
-	const layoutShowcaseOrder: LayoutId[] = ['boutique', 'gallery', 'pantry', 'minimal', 'export', 'artisan', 'culinary', 'service', 'editorial'];
+	const layoutShowcaseOrder: LayoutId[] = [
+		'boutique',
+		'gallery',
+		'pantry',
+		'minimal',
+		'export',
+		'artisan',
+		'culinary',
+		'service',
+		'editorial'
+	];
+
 	let distinctShowcaseSites = $derived.by<SiteRecord[]>(() => {
 		const picked: SiteRecord[] = [];
 		const usedLayouts = new Set<string>();
@@ -62,19 +77,23 @@
 		return picked;
 	});
 
-	let selectedIdx = $state(0);
-	let viewport = $state<'desktop' | 'mobile'>('desktop');
-	let activeFeature = $state<'catalog' | 'bilingual' | 'rfq' | 'hours'>('catalog');
-	let previewCatalogOverride = $state<CatalogStyle | null>(null);
-	let pageRootEl: HTMLElement | undefined = $state();
-	let showcaseBodyEl: HTMLElement | undefined = $state();
-
-	const quickHighlights = [
-		{ title: '3 Langkah', subtitle: 'Dari cerita usaha hingga tayang' },
-		{ title: 'Klik Langsung', subtitle: 'Edit teks, foto & produk di kanvas' },
-		{ title: 'Lokal & Ekspor', subtitle: 'Keranjang WA, ID/EN & formulir RFQ' },
-		{ title: 'QR A6 & HTML', subtitle: 'Siap cetak meja atau unduh mandiri' }
-	];
+	const heroPromptExamples = [
+		{
+			label: 'Parfum Atelier',
+			text: 'Kami Aroma Nusantara Lab di Ubud. Jual parfum extrait 50ml 465rb dan lilin aroma kayu cendana 320rb.',
+			triptychIdx: 0
+		},
+		{
+			label: 'Kopi Gayo',
+			text: 'Kami Kopi Gayo Nusantara di Takengon, Aceh. Jual kopi arabika Gayo 200g 78rb dan wine process 95rb.',
+			triptychIdx: 1
+		},
+		{
+			label: 'Pantry & Bumbu',
+			text: 'Usaha Karya Rasa Pantry di Malang. Jual minyak bawang cabai asap 68rb dan madu hutan randu 115rb.',
+			triptychIdx: 2
+		}
+	] as const;
 
 	const industries = [
 		{
@@ -140,29 +159,6 @@
 			desc: 'Aktifkan alamat lokaweb.id/s/usahamu, cetak kartu QR meja ukuran A6, atau unduh file HTML mandiri.'
 		}
 	];
-
-	const featureNotes = {
-		catalog: {
-			title: 'Katalog Beragam & Keranjang WhatsApp',
-			desc: 'Setiap jenis usaha bisa memakai tampilan Lookbook 2 kolom di HP, menu ringkas, galeri geser, atau kartu bento dengan pesan WA otomatis.',
-			preferSlug: 'senja-atelier'
-		},
-		bilingual: {
-			title: 'Bahasa Indonesia & Inggris',
-			desc: 'Tombol ID / EN langsung aktif di situs eksportir agar buyer luar negeri nyaman membaca spesifikasi dan profil usaha.',
-			preferSlug: 'kopi-gayo-nusantara'
-		},
-		rfq: {
-			title: 'Tab Foto, Spek 3D & Penawaran Ekspor (RFQ)',
-			desc: 'Pembeli B2B dapat menelusuri tab produk dengan tabel MOQ/HS Code lalu mengirim permintaan harga langsung ke dasbormu.',
-			preferSlug: 'rempah-maluku-jaya'
-		},
-		hours: {
-			title: 'Tabel Tarif & Status Buka WIB/WITA/WIT',
-			desc: 'Website jasa menampilkan daftar harga dan estimasi pengerjaan jelas, plus status buka otomatis mengikuti zona waktu kotamu.',
-			preferSlug: 'kilau-shoe-care'
-		}
-	} as const;
 
 	const pricingTiers = [
 		{
@@ -235,17 +231,87 @@
 		}
 	];
 
-	function pickFeature(key: keyof typeof featureNotes) {
-		activeFeature = key;
-		previewCatalogOverride = null;
-		const idx = distinctShowcaseSites.findIndex((s) => s.slug === featureNotes[key].preferSlug);
-		if (idx >= 0) selectedIdx = idx;
-		void animateShowcaseSwap(showcaseBodyEl ?? null);
+	let heroStory = $state('');
+	let heroCenterIdx = $state(1);
+	let heroFocalEl: HTMLElement | undefined = $state();
+
+	let selectedIdx = $state(0);
+	let viewport = $state<'desktop' | 'mobile'>('desktop');
+	let previewCatalogOverride = $state<CatalogStyle | null>(null);
+	let catalogMenuOpen = $state(false);
+	let catalogMenuEl: HTMLElement | undefined = $state();
+	let siteStripEl: HTMLElement | undefined = $state();
+
+	let pageRootEl: HTMLElement | undefined = $state();
+	let showcaseBodyEl: HTMLElement | undefined = $state();
+
+	let heroTriptychSites = $derived.by<SiteRecord[]>(() => {
+		const order = ['aroma-nusantara', 'kopi-gayo-nusantara', 'karya-rasa-pantry'];
+		const picked: SiteRecord[] = [];
+		for (const slug of order) {
+			const found = showcaseSites.find((s) => s.slug === slug);
+			if (found) picked.push(found);
+		}
+		if (picked.length < 3) {
+			for (const s of distinctShowcaseSites) {
+				if (picked.length >= 3) break;
+				if (!picked.some((p) => p.id === s.id)) picked.push(s);
+			}
+		}
+		return picked;
+	});
+
+	let heroCenterSite = $derived(heroTriptychSites[heroCenterIdx] ?? heroTriptychSites[0] ?? null);
+	let heroLeftIdx = $derived(
+		heroTriptychSites.length > 1
+			? (heroCenterIdx + heroTriptychSites.length - 1) % heroTriptychSites.length
+			: 0
+	);
+	let heroRightIdx = $derived(
+		heroTriptychSites.length > 2 ? (heroCenterIdx + 1) % heroTriptychSites.length : 0
+	);
+	let heroLeftSite = $derived(heroTriptychSites.length > 1 ? heroTriptychSites[heroLeftIdx] ?? null : null);
+	let heroRightSite = $derived(heroTriptychSites.length > 2 ? heroTriptychSites[heroRightIdx] ?? null : null);
+
+	let activeSite = $derived(distinctShowcaseSites[selectedIdx] ?? distinctShowcaseSites[0] ?? null);
+	let effectiveShowcaseCatalog = $derived(
+		activeSite
+			? previewCatalogOverride && previewCatalogOverride !== 'auto'
+				? previewCatalogOverride
+				: resolveCatalogStyle(activeSite.spec.design)
+			: 'grid'
+	);
+
+	function paletteFor(site: SiteRecord) {
+		return SITE_PALETTES.find((p) => p.id === site.spec.design.paletteId) ?? SITE_PALETTES[0];
+	}
+
+	function headingFontFor(site: SiteRecord): string {
+		if (site.spec.design.fontPairing === 'modern') return 'var(--font-dm)';
+		if (site.spec.design.fontPairing === 'warm') return 'var(--font-fraunces)';
+		return 'var(--font-serif)';
+	}
+
+	function focusHeroCard(idx: number) {
+		heroCenterIdx = idx;
+		void animateShowcaseSwap(heroFocalEl ?? null);
+	}
+
+	function pickHeroExample(ex: (typeof heroPromptExamples)[number]) {
+		heroStory = ex.text;
+		focusHeroCard(ex.triptychIdx);
+	}
+
+	function handleHeroSubmit(e: SubmitEvent) {
+		e.preventDefault();
+		const q = heroStory.trim();
+		void goto(q ? `/mulai?story=${encodeURIComponent(q)}` : '/mulai');
 	}
 
 	function selectSite(idx: number) {
 		selectedIdx = idx;
 		previewCatalogOverride = null;
+		catalogMenuOpen = false;
 		void animateShowcaseSwap(showcaseBodyEl ?? null);
 	}
 
@@ -259,17 +325,26 @@
 		void animateShowcaseSwap(showcaseBodyEl ?? null);
 	}
 
-	let activeSite = $derived(distinctShowcaseSites[selectedIdx] ?? distinctShowcaseSites[0] ?? null);
-	let effectiveShowcaseCatalog = $derived(
-		activeSite
-			? previewCatalogOverride && previewCatalogOverride !== 'auto'
-				? previewCatalogOverride
-				: resolveCatalogStyle(activeSite.spec.design)
-			: 'grid'
-	);
-	let heroSite = $derived(
-		showcaseSites.find((s) => s.slug === 'kopi-gayo-nusantara') ?? showcaseSites[0] ?? null
-	);
+	function chooseCatalogStyle(id: CatalogStyle) {
+		setShowcaseCatalog(id);
+		catalogMenuOpen = false;
+	}
+
+	function scrollSiteStrip(delta: number) {
+		siteStripEl?.scrollBy({ left: delta, behavior: 'smooth' });
+	}
+
+	function handleWindowClick(e: MouseEvent) {
+		if (catalogMenuOpen && catalogMenuEl && !catalogMenuEl.contains(e.target as Node)) {
+			catalogMenuOpen = false;
+		}
+	}
+
+	function handleWindowKeydown(e: KeyboardEvent) {
+		if (e.key === 'Escape' && catalogMenuOpen) {
+			catalogMenuOpen = false;
+		}
+	}
 
 	onMount(() => {
 		if (!pageRootEl) return;
@@ -291,6 +366,8 @@
 	});
 </script>
 
+<svelte:window onclick={handleWindowClick} onkeydown={handleWindowKeydown} />
+
 <svelte:head>
 	<title>LokaWeb - Buat Website UMKM &amp; Ekspor Tanpa Ribet</title>
 	<meta
@@ -308,174 +385,299 @@
 
 	<Navbar />
 
-	<main>
-		<!-- Hero: Calm 2-column outcome layout inspired by Hostinger ID & Durable -->
-		<section class="landing-hero-bg relative overflow-hidden border-b border-line">
-			<div class="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:py-20">
-				<div class="lg:col-span-6">
-					<p
-						data-hero-stagger
-						class="inline-flex items-center gap-2 rounded-full border border-line bg-tonal px-3.5 py-1.5 text-xs font-semibold text-ink-secondary"
-					>
-						<LokaIcon name="storefront" class="h-4 w-4 text-accent-ink" />
-						Untuk UMKM, Jasa &amp; Ekspor Indonesia
-					</p>
-
+	<main class="overflow-x-clip">
+		<!-- Hero: Editorial Serif+Sans + Interactive Story Bar + Layered 3-Storefront Triptych -->
+		<section class="border-b border-line bg-canvas">
+			<div class="mx-auto max-w-6xl px-4 pt-10 pb-14 sm:px-6 sm:pt-12 lg:pt-14 lg:pb-20">
+				<div class="mx-auto max-w-3xl text-center">
 					<h1
 						data-hero-stagger
-						class="mt-5 text-[2.2rem] font-semibold leading-[1.12] tracking-[-0.03em] text-ink sm:text-[3rem]"
+						class="text-[2.35rem] font-medium leading-[1.06] tracking-[-0.035em] text-ink sm:text-[3.5rem] lg:text-[4rem]"
 					>
-						Bikin Website Usahamu Tanpa Ribet
+						Ceritakan usahamu,<br />
+						<span class="pr-1.5 font-serif font-normal italic text-accent-ink">website</span>langsung jadi
 					</h1>
-
 					<p
 						data-hero-stagger
-						class="mt-4 max-w-xl text-[17px] leading-relaxed text-ink-secondary"
+						class="mx-auto mt-4 max-w-xl text-[16px] leading-relaxed text-ink-secondary sm:text-[17px]"
 					>
-						Cukup ceritakan jualanmu dalam beberapa kalimat atau pilih desain yang kamu suka. Dalam hitungan detik, katalog produk dan tombol pesan WhatsApp langsung siap dipakai pelanggan.
+						Tulis jualanmu dalam beberapa kalimat atau pilih gaya toko. Katalog produk, pesan WhatsApp, dan profil ekspor ID/EN langsung siap tayang.
 					</p>
+				</div>
 
-					<ul data-hero-stagger class="mt-6 space-y-2.5 text-[15px] text-ink">
-						<li class="flex items-center gap-2.5">
-							<CheckCircle2 class="h-5 w-5 shrink-0 text-success" aria-hidden="true" />
-							<span>Klik langsung di kanvas untuk ganti foto, harga &amp; tulisan tanpa coding</span>
-						</li>
-						<li class="flex items-center gap-2.5">
-							<CheckCircle2 class="h-5 w-5 shrink-0 text-success" aria-hidden="true" />
-							<span>Siap untuk WhatsApp lokal maupun penawaran ekspor ID/EN</span>
-						</li>
-						<li class="flex items-center gap-2.5">
-							<CheckCircle2 class="h-5 w-5 shrink-0 text-success" aria-hidden="true" />
-							<span>Gratis dicoba, lengkap kartu QR meja &amp; ekspor HTML</span>
-						</li>
-					</ul>
-
-					<div data-hero-stagger class="mt-8 flex flex-wrap items-center gap-3">
-						<a
-							href="/mulai"
-							class="inline-flex min-h-[52px] items-center gap-2 rounded-2xl bg-accent px-6 text-[15px] font-semibold text-white shadow-[var(--shadow-sm)] transition-colors hover:bg-accent-hover"
+				<!-- Interactive 1-sentence Story Bar -->
+				<div data-hero-stagger class="mx-auto mt-6 max-w-2xl">
+					<form
+						onsubmit={handleHeroSubmit}
+						class="flex flex-col gap-2 rounded-2xl border border-control/45 bg-surface p-2 shadow-[var(--shadow-md)] transition-shadow focus-within:border-accent focus-within:ring-4 focus-within:ring-accent/12 sm:flex-row sm:items-center"
+					>
+						<label for="hero-story-input" class="sr-only">Ceritakan usahamu secara singkat</label>
+						<input
+							id="hero-story-input"
+							name="heroStory"
+							type="text"
+							bind:value={heroStory}
+							placeholder="Mis. Jual kopi Gayo mulai 78rb..."
+							class="min-h-[46px] flex-1 bg-transparent px-3.5 text-[15px] text-ink placeholder:text-ink-muted focus:outline-none"
+						/>
+						<button
+							type="submit"
+							class="inline-flex min-h-[46px] shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-semibold text-white transition-colors hover:bg-accent-hover"
 						>
-							Buat Website Gratis
+							Buat Website
 							<ArrowRight class="h-4 w-4" aria-hidden="true" />
-						</a>
-						<a
-							href="/desain"
-							class="inline-flex min-h-[52px] items-center rounded-2xl border border-control bg-surface px-6 text-[15px] font-medium text-ink transition-colors hover:bg-tonal"
-						>
-							Lihat Desain
-						</a>
-					</div>
+						</button>
+					</form>
 
-					<p data-hero-stagger class="mt-4 text-xs text-ink-muted">
-						Tidak perlu kartu kredit. Langsung bisa dicoba dan diedit sebelum ditayangkan.
-					</p>
+					<div class="mt-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5 text-xs text-ink-muted">
+						<span>Coba contoh:</span>
+						{#each heroPromptExamples as ex (ex.label)}
+							{@const active = heroCenterIdx === ex.triptychIdx}
+							<button
+								type="button"
+								onclick={() => pickHeroExample(ex)}
+								class="rounded-lg px-2.5 py-1 font-medium transition-colors {active
+									? 'bg-tonal text-ink'
+									: 'text-ink-secondary hover:bg-tonal/70 hover:text-ink'}"
+							>
+								{ex.label}
+							</button>
+						{/each}
+						<span aria-hidden="true">·</span>
+						<a href="#contoh" class="font-medium text-accent-ink hover:underline">Lihat 9 gaya situs</a>
+					</div>
 				</div>
 
-				<!-- Right visual: Clean desktop + floating mobile mockup + live order toast -->
-				<div class="relative sm:pb-10 lg:col-span-6">
-					<div
-						aria-hidden="true"
-						class="landing-dot-accent pointer-events-none absolute -right-4 -top-5 hidden h-44 w-44 rounded-3xl opacity-75 sm:block"
-					></div>
-
-					<div
-						data-hero-card
-						data-parallax-soft
-						class="relative rounded-3xl border border-line bg-tonal p-4 shadow-[var(--shadow-md)] sm:p-5"
-					>
-						<div class="overflow-hidden rounded-2xl border border-line bg-surface">
-							<div class="flex items-center gap-1.5 border-b border-line bg-canvas px-4 py-2.5">
-								<span class="h-2.5 w-2.5 rounded-full bg-control/45"></span>
-								<span class="h-2.5 w-2.5 rounded-full bg-control/45"></span>
-								<span class="h-2.5 w-2.5 rounded-full bg-control/45"></span>
-								<span class="ml-3 truncate rounded-md bg-tonal px-2.5 py-0.5 text-[11px] font-medium text-ink-muted">
-									lokaweb.id/s/{heroSite?.slug ?? 'kopi-gayo-nusantara'}
-								</span>
-							</div>
-							<div class="relative aspect-[16/10] w-full overflow-hidden">
-								<img
-									src={heroSite?.spec.hero.imageUrl ?? '/images/showcase/coffee-roastery.webp'}
-									alt="Contoh website {heroSite?.spec.business.name ?? 'Kopi Gayo Nusantara'}"
-									class="h-full w-full object-cover"
-								/>
-								<div class="absolute inset-0 bg-gradient-to-t from-[#0f172a]/85 via-[#0f172a]/35 to-transparent"></div>
-								<div class="absolute inset-x-0 bottom-0 p-5 text-white">
-									<span class="inline-flex rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-medium backdrop-blur-sm">
-										{heroSite?.spec.business.location.city ?? 'Takengon'}, {heroSite?.spec.business.location.province ?? 'Aceh'}
-									</span>
-									<p class="mt-2 text-xl font-semibold leading-tight sm:text-2xl">
-										{heroSite?.spec.business.name ?? 'Kopi Gayo Nusantara'}
-									</p>
-									<p class="mt-1 line-clamp-1 text-xs text-white/85 sm:text-sm">
-										{heroSite?.spec.business.tagline ?? 'Arabika dataran tinggi, disangrai segar setiap minggu'}
-									</p>
+				<!-- Layered 3-Storefront Editorial Triptych -->
+				{#if heroTriptychSites.length > 0 && heroCenterSite}
+					<div data-hero-card class="relative mx-auto mt-8 max-w-6xl sm:mt-10">
+						<div class="relative flex items-center justify-center">
+							<!-- Left Recessed Wing -->
+							{#if heroLeftSite}
+								{@const lp = paletteFor(heroLeftSite)}
+								<div class="hidden w-[27%] shrink-0 -mr-10 lg:block">
+									<button
+										type="button"
+										onclick={() => focusHeroCard(heroLeftIdx)}
+										aria-label="Tampilkan contoh {heroLeftSite.spec.business.name}"
+										style="background: {lp.bg}; color: {lp.ink}; border-color: {lp.border};"
+										class="w-full origin-right -rotate-2 scale-[0.94] overflow-hidden rounded-2xl border text-left opacity-85 shadow-[var(--shadow-md)] transition-all duration-300 hover:scale-[0.97] hover:opacity-100"
+									>
+										<div
+											class="flex items-center justify-between gap-2 border-b px-3.5 py-2.5"
+											style="border-color: {lp.border};"
+										>
+											<span
+												class="truncate text-xs font-semibold"
+												style="font-family: {headingFontFor(heroLeftSite)};"
+											>
+												{heroLeftSite.spec.business.name}
+											</span>
+											<span class="shrink-0 text-[10px] opacity-75">
+												{catalogStyleLabel(resolveCatalogStyle(heroLeftSite.spec.design))}
+											</span>
+										</div>
+										<div class="aspect-[4/3] w-full overflow-hidden">
+											<img
+												src={heroLeftSite.spec.hero.imageUrl || '/images/showcase/parfum-hero.webp'}
+												alt={heroLeftSite.spec.business.name}
+												loading="lazy"
+												class="h-full w-full object-cover"
+											/>
+										</div>
+										<p class="truncate px-3.5 py-2.5 text-[11px] opacity-80">
+											{heroLeftSite.spec.business.location.city} · {catalogStyleLabel(resolveCatalogStyle(heroLeftSite.spec.design))}
+										</p>
+									</button>
 								</div>
-							</div>
-							<div class="flex items-center justify-between gap-3 px-4 py-3 text-xs">
-								<span class="inline-flex items-center gap-1.5 font-medium text-success">
-									<span class="h-2 w-2 rounded-full bg-success"></span>
-									Buka · Pesan via WhatsApp
-								</span>
-								<span class="rounded-lg bg-accent px-3 py-1.5 font-semibold text-white">
-									Lihat Katalog
-								</span>
-							</div>
+							{/if}
+
+							<!-- Center Focal Storefront -->
+							{#if heroCenterSite}
+								{@const cp = paletteFor(heroCenterSite)}
+								{@const centerProducts = heroCenterSite.spec.products.filter((p) => !p.hidden).slice(0, 2)}
+								<div class="relative z-20 w-full shrink-0 lg:w-[62%]">
+									<div
+										bind:this={heroFocalEl}
+										style="background: {cp.bg}; color: {cp.ink}; border-color: {cp.border};"
+										class="overflow-hidden rounded-3xl border shadow-[var(--shadow-lg)]"
+									>
+										<div
+											class="flex items-center justify-between gap-3 border-b px-5 py-3"
+											style="background: {cp.surface}; border-color: {cp.border};"
+										>
+											<div class="flex min-w-0 items-center gap-2">
+												<span
+													class="truncate text-sm font-semibold"
+													style="font-family: {headingFontFor(heroCenterSite)};"
+												>
+													{heroCenterSite.spec.business.name}
+												</span>
+												<span
+													class="hidden truncate text-xs sm:inline"
+													style="color: {cp.inkMuted};"
+												>
+													· {heroCenterSite.spec.business.location.city}
+												</span>
+											</div>
+											<a
+												href="/s/{heroCenterSite.slug}"
+												style="color: {cp.primary};"
+												class="inline-flex shrink-0 items-center gap-1 text-xs font-semibold hover:underline"
+											>
+												Buka situs
+												<ExternalLink class="h-3.5 w-3.5" aria-hidden="true" />
+											</a>
+										</div>
+
+										<div class="grid grid-cols-1 sm:grid-cols-12">
+											<div class="relative aspect-[16/10] overflow-hidden sm:col-span-6 sm:aspect-auto sm:min-h-[300px]">
+												<img
+													src={heroCenterSite.spec.hero.imageUrl || '/images/showcase/coffee-roastery.webp'}
+													alt="Contoh website {heroCenterSite.spec.business.name}"
+													fetchpriority="high"
+													class="h-full w-full object-cover"
+												/>
+											</div>
+
+											<div class="flex flex-col justify-between p-5 sm:col-span-6 sm:p-6">
+												<div>
+													<h2
+														class="text-lg font-semibold leading-snug"
+														style="font-family: {headingFontFor(heroCenterSite)};"
+													>
+														{heroCenterSite.spec.hero.headline}
+													</h2>
+													<p
+														class="mt-1.5 line-clamp-2 text-xs leading-relaxed"
+														style="color: {cp.inkMuted};"
+													>
+														{heroCenterSite.spec.business.tagline}
+													</p>
+
+													{#if centerProducts.length > 0}
+														<div class="mt-4 space-y-2">
+															{#each centerProducts as prod (prod.id)}
+																<div
+																	class="flex items-center gap-2.5 rounded-xl border p-2"
+																	style="background: {cp.surface}; border-color: {cp.border};"
+																>
+																	<img
+																		src={prod.imageUrl || heroCenterSite.spec.hero.imageUrl || '/images/showcase/coffee-roastery.webp'}
+																		alt={prod.name}
+																		class="h-10 w-10 shrink-0 rounded-lg object-cover"
+																	/>
+																	<div class="min-w-0 flex-1">
+																		<p class="truncate text-xs font-medium">{prod.name}</p>
+																		<p class="truncate text-[11px]" style="color: {cp.inkMuted};">
+																			{prod.moq ? `MOQ ${prod.moq}` : prod.unit}
+																		</p>
+																	</div>
+																	<span class="tabular-nums shrink-0 text-xs font-semibold">
+																		{prod.price > 0 ? formatRupiah(prod.price) : 'RFQ'}
+																	</span>
+																</div>
+															{/each}
+														</div>
+													{/if}
+												</div>
+
+												<div
+													class="mt-4 flex items-center justify-between gap-2 border-t pt-3"
+													style="border-color: {cp.border};"
+												>
+													<span class="truncate text-[11px] font-medium" style="color: {cp.inkMuted};">
+														{catalogStyleLabel(resolveCatalogStyle(heroCenterSite.spec.design))}
+													</span>
+													<a
+														href="/mulai?kategori={heroCenterSite.spec.business.category}&layout={heroCenterSite.spec.design.layoutId}{heroCenterSite.templateId ? `&desain=${heroCenterSite.templateId}` : ''}"
+														style="background: {cp.primary}; color: {cp.primaryInk};"
+														class="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-xl px-3.5 text-xs font-semibold transition-opacity hover:opacity-90"
+													>
+														Pakai gaya ini
+														<ArrowRight class="h-3.5 w-3.5" aria-hidden="true" />
+													</a>
+												</div>
+											</div>
+										</div>
+									</div>
+								</div>
+							{/if}
+
+							<!-- Right Recessed Wing -->
+							{#if heroRightSite}
+								{@const rp = paletteFor(heroRightSite)}
+								<div class="hidden w-[27%] shrink-0 -ml-10 lg:block">
+									<button
+										type="button"
+										onclick={() => focusHeroCard(heroRightIdx)}
+										aria-label="Tampilkan contoh {heroRightSite.spec.business.name}"
+										style="background: {rp.bg}; color: {rp.ink}; border-color: {rp.border};"
+										class="w-full origin-left rotate-2 scale-[0.94] overflow-hidden rounded-2xl border text-left opacity-85 shadow-[var(--shadow-md)] transition-all duration-300 hover:scale-[0.97] hover:opacity-100"
+									>
+										<div
+											class="flex items-center justify-between gap-2 border-b px-3.5 py-2.5"
+											style="border-color: {rp.border};"
+										>
+											<span
+												class="truncate text-xs font-semibold"
+												style="font-family: {headingFontFor(heroRightSite)};"
+											>
+												{heroRightSite.spec.business.name}
+											</span>
+											<span class="shrink-0 text-[10px] opacity-75">
+												{catalogStyleLabel(resolveCatalogStyle(heroRightSite.spec.design))}
+											</span>
+										</div>
+										<div class="aspect-[4/3] w-full overflow-hidden">
+											<img
+												src={heroRightSite.spec.hero.imageUrl || '/images/showcase/pantry-hero.webp'}
+												alt={heroRightSite.spec.business.name}
+												loading="lazy"
+												class="h-full w-full object-cover"
+											/>
+										</div>
+										<p class="truncate px-3.5 py-2.5 text-[11px] opacity-80">
+											{heroRightSite.spec.business.location.city} · {catalogStyleLabel(resolveCatalogStyle(heroRightSite.spec.design))}
+										</p>
+									</button>
+								</div>
+							{/if}
+						</div>
+
+						<!-- Mobile & tablet 3-storefront switcher -->
+						<div class="mt-4 flex flex-wrap items-center justify-center gap-1.5 lg:hidden">
+							{#each heroTriptychSites as tSite, idx (tSite.id)}
+								{@const active = heroCenterIdx === idx}
+								<button
+									type="button"
+									onclick={() => focusHeroCard(idx)}
+									aria-pressed={active}
+									class="min-h-[36px] rounded-xl px-3 text-xs transition-colors {active
+										? 'border border-line bg-surface font-semibold text-ink shadow-[var(--shadow-xs)]'
+										: 'font-medium text-ink-secondary hover:text-ink'}"
+								>
+									{tSite.spec.business.name.split(' ').slice(0, 2).join(' ')}
+								</button>
+							{/each}
 						</div>
 					</div>
-
-					<!-- Floating order notification card -->
-					<div
-						data-hero-float="wa"
-						class="mt-4 flex items-center gap-3 rounded-2xl border border-line bg-surface p-3.5 shadow-[var(--shadow-sm)] sm:absolute sm:-bottom-1 sm:left-4 sm:mt-0 sm:max-w-[270px]"
-					>
-						<span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-success-bg text-success">
-							<LokaIcon name="whatsapp" class="h-5 w-5" />
-						</span>
-						<div class="min-w-0">
-							<p class="text-xs font-semibold text-ink">Pesanan Baru via WA</p>
-							<p class="truncate text-xs text-ink-secondary">2x Kopi Arabika · <span class="tabular-nums font-medium text-ink">Rp156.000</span></p>
-						</div>
-					</div>
-
-					<!-- Floating phone badge on larger screens -->
-					<div
-						data-hero-float="qr"
-						class="hidden items-center gap-2 rounded-2xl border border-line bg-surface px-3.5 py-2.5 shadow-[var(--shadow-sm)] sm:absolute sm:-right-4 sm:-top-4 sm:flex"
-					>
-						<LokaIcon name="qr" class="h-4 w-4 text-accent-ink" />
-						<span class="text-xs font-medium text-ink">Kartu QR A6 Siap Cetak</span>
-					</div>
-				</div>
+				{/if}
 			</div>
 		</section>
 
-		<!-- Quick Capability Strip -->
-		<section aria-label="Keunggulan utama LokaWeb" class="border-b border-line bg-canvas py-6 sm:py-7">
-			<div data-reveal-grid class="mx-auto grid max-w-6xl grid-cols-2 gap-3.5 px-4 sm:px-6 lg:grid-cols-4 lg:gap-4">
-				{#each quickHighlights as item (item.title)}
-					<div
-						data-reveal-item
-						class="rounded-2xl border border-line bg-surface px-4 py-3.5 shadow-[var(--shadow-xs)]"
-					>
-						<p class="text-sm font-semibold text-ink">{item.title}</p>
-						<p class="mt-0.5 text-xs leading-relaxed text-ink-secondary">{item.subtitle}</p>
-					</div>
-				{/each}
-			</div>
-		</section>
-
-		<!-- Industry Photo Cards (Durable-inspired visual starter strip) -->
-		<section class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+		<!-- Industry Photo Cards -->
+		<section class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
 			<div data-reveal-heading class="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
 				<div>
-					<h2 class="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+					<h2 class="text-2xl font-medium tracking-[-0.025em] text-ink sm:text-[2rem]">
 						Usaha apa yang kamu jalankan?
 					</h2>
 					<p class="mt-2 max-w-xl text-[15px] text-ink-secondary">
 						Pilih bidang usahamu agar kami langsung menyiapkan contoh foto, katalog, dan tombol yang paling pas.
 					</p>
 				</div>
-				<a href="/desain" class="inline-flex items-center gap-1.5 text-sm font-semibold text-accent-ink hover:underline">
+				<a href="/desain" class="inline-flex items-center gap-1.5 text-sm font-medium text-accent-ink hover:underline">
 					Semua desain
 					<ArrowRight class="h-4 w-4" aria-hidden="true" />
 				</a>
@@ -486,18 +688,18 @@
 					<a
 						data-reveal-item
 						href="/mulai?kategori={ind.key}"
-						class="group overflow-hidden rounded-2xl border border-line bg-surface transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-1 hover:border-accent hover:shadow-[var(--shadow-sm)]"
+						class="group overflow-hidden rounded-2xl border border-line bg-surface transition-[border-color,box-shadow] duration-200 hover:border-control hover:shadow-[var(--shadow-xs)]"
 					>
 						<div class="aspect-[4/3] overflow-hidden bg-tonal">
 							<img
 								src={ind.img}
 								alt={ind.alt}
 								loading="lazy"
-								class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+								class="h-full w-full object-cover"
 							/>
 						</div>
 						<div class="p-4">
-							<p class="text-[15px] font-semibold text-ink">{ind.label}</p>
+							<p class="text-[15px] font-medium text-ink">{ind.label}</p>
 							<p class="mt-1 text-xs leading-relaxed text-ink-secondary">{ind.desc}</p>
 						</div>
 					</a>
@@ -505,137 +707,213 @@
 			</div>
 		</section>
 
-		<!-- Interactive Live Showcase using SiteRenderer mode="showcase" -->
+		<!-- Interactive 9-Layout Full-Width Showcase + Custom Popover + Bottom Filmstrip Dock -->
 		{#if distinctShowcaseSites.length > 0 && activeSite}
-			<section id="contoh" class="border-y border-line bg-tonal/70 py-16 sm:py-20">
+			<section id="contoh" class="scroll-mt-20 border-y border-line bg-surface py-16 sm:py-24">
 				<div class="mx-auto max-w-6xl px-4 sm:px-6">
-					<div data-reveal-heading class="max-w-2xl">
-						<h2 class="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-							Coba langsung 9 tata letak website berbeda
-						</h2>
-						<p class="mt-2 text-[15px] text-ink-secondary">
-							Setiap usaha punya gaya tampil yang berbeda. Ganti tab usaha atau ubah gaya katalog di bawah untuk merasakan perbedaannya di laptop maupun ponsel.
-						</p>
-					</div>
+					<div data-reveal-heading class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+						<div>
+							<h2 class="text-2xl font-medium tracking-[-0.025em] text-ink sm:text-[2rem]">
+								Satu platform, 9 gaya website berbeda
+							</h2>
+							<p class="mt-2 max-w-xl text-[15px] text-ink-secondary">
+								Pilih contoh usaha di bawah atau ganti susunan katalognya langsung.
+							</p>
+						</div>
 
-					<!-- Feature disclosure pills -->
-					<div class="mt-6 flex flex-wrap gap-2">
-						{#each [
-							{ id: 'catalog', label: 'Lookbook & Katalog WA' },
-							{ id: 'bilingual', label: 'Dwibahasa ID/EN' },
-							{ id: 'rfq', label: 'Tab Spek Ekspor (RFQ)' },
-							{ id: 'hours', label: 'Tarif Jasa & Jam Buka' }
-						] as pill}
-							<button
-								type="button"
-								onclick={() => pickFeature(pill.id as keyof typeof featureNotes)}
-								aria-pressed={activeFeature === pill.id}
-								class="min-h-[40px] rounded-full border px-4 text-sm font-medium transition-colors {activeFeature === pill.id
-									? 'border-accent bg-accent text-white'
-									: 'border-line bg-surface text-ink-secondary hover:border-control hover:text-ink'}"
-							>
-								{pill.label}
-							</button>
-						{/each}
-					</div>
-
-					<p class="mt-3 max-w-2xl text-sm text-ink-secondary">
-						<strong class="text-ink">{featureNotes[activeFeature].title}:</strong>
-						{featureNotes[activeFeature].desc}
-					</p>
-
-					<!-- 6 Distinct Site tabs + viewport switcher -->
-					<div class="mt-6 flex flex-wrap items-center justify-between gap-3">
-						<div class="flex flex-wrap gap-2">
-							{#each distinctShowcaseSites as site, idx (site.id)}
-								{@const sLabel = catalogStyleLabel(resolveCatalogStyle(site.spec.design))}
+						<div class="flex items-center gap-3">
+							<div class="hidden rounded-xl border border-line bg-tonal p-1 lg:inline-flex">
 								<button
 									type="button"
-									onclick={() => selectSite(idx)}
-									aria-pressed={selectedIdx === idx}
-									class="inline-flex min-h-[40px] items-center gap-2 rounded-xl border px-3 text-xs font-semibold transition-colors {selectedIdx === idx
-										? 'border-accent bg-accent-tint text-accent-ink'
-										: 'border-line bg-surface text-ink-secondary hover:text-ink'}"
+									onclick={() => setViewport('desktop')}
+									aria-pressed={viewport === 'desktop'}
+									class="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-colors {viewport === 'desktop'
+										? 'bg-surface text-ink shadow-[var(--shadow-xs)]'
+										: 'text-ink-muted hover:text-ink'}"
 								>
-									<span>{site.spec.business.name}</span>
-									<span class="rounded-md px-1.5 py-0.5 text-[10px] font-medium {selectedIdx === idx ? 'bg-accent text-white' : 'bg-tonal text-ink-muted'}">
-										{sLabel}
-									</span>
+									<Monitor class="h-3.5 w-3.5" aria-hidden="true" />Desktop
 								</button>
-							{/each}
-						</div>
-
-						<div class="inline-flex rounded-xl border border-line bg-surface p-1">
-							<button
-								type="button"
-								onclick={() => setViewport('desktop')}
-								aria-pressed={viewport === 'desktop'}
-								class="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-colors {viewport === 'desktop' ? 'bg-tonal text-ink' : 'text-ink-muted hover:text-ink'}"
-							>
-								<Monitor class="h-3.5 w-3.5" aria-hidden="true" />Desktop
-							</button>
-							<button
-								type="button"
-								onclick={() => setViewport('mobile')}
-								aria-pressed={viewport === 'mobile'}
-								class="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-colors {viewport === 'mobile' ? 'bg-tonal text-ink' : 'text-ink-muted hover:text-ink'}"
-							>
-								<Smartphone class="h-3.5 w-3.5" aria-hidden="true" />Ponsel
-							</button>
-						</div>
-					</div>
-
-					<!-- Live catalog style experiment bar -->
-					<div class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-surface px-3.5 py-2.5">
-						<div class="flex flex-wrap items-center gap-1.5">
-							<span class="mr-1 text-[11px] font-semibold text-ink-muted">Coba gaya katalog lain:</span>
-							{#each CATALOG_STYLE_META as opt (opt.id)}
-								{@const active = effectiveShowcaseCatalog === opt.id}
 								<button
 									type="button"
-									onclick={() => setShowcaseCatalog(opt.id)}
-									aria-pressed={active}
-									class="min-h-[30px] rounded-full border px-2.5 text-[11px] font-medium transition-colors {active
-										? 'border-accent bg-accent text-white'
-										: 'border-line bg-canvas text-ink-secondary hover:border-control hover:text-ink'}"
+									onclick={() => setViewport('mobile')}
+									aria-pressed={viewport === 'mobile'}
+									class="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-colors {viewport === 'mobile'
+										? 'bg-surface text-ink shadow-[var(--shadow-xs)]'
+										: 'text-ink-muted hover:text-ink'}"
 								>
-									{opt.shortLabel}
+									<Smartphone class="h-3.5 w-3.5" aria-hidden="true" />Ponsel
 								</button>
-							{/each}
-						</div>
+							</div>
 
-						<a
-							href="/mulai?kategori={activeSite.spec.business.category}&layout={activeSite.spec.design.layoutId}&katalog={effectiveShowcaseCatalog}{activeSite.templateId ? `&desain=${activeSite.templateId}` : ''}"
-							class="inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-xl bg-accent-tint px-3 text-xs font-semibold text-accent-ink hover:bg-accent hover:text-white transition-colors"
-						>
-							Pakai Gaya Ini
-							<ArrowRight class="h-3.5 w-3.5" aria-hidden="true" />
-						</a>
+							<a
+								href="/desain"
+								class="hidden items-center gap-1 text-sm font-medium text-accent-ink hover:underline sm:inline-flex"
+							>
+								Semua desain
+								<ArrowRight class="h-3.5 w-3.5" aria-hidden="true" />
+							</a>
+						</div>
 					</div>
 
-					<!-- Framed live preview -->
-					<div data-reveal-panel class="mt-4 flex justify-center">
-						<div
-							class="w-full overflow-hidden rounded-2xl border border-line bg-white shadow-[var(--shadow-md)] transition-[max-width] duration-300 ease-out {viewport === 'mobile' ? 'max-w-[390px]' : ''}"
-						>
-							<div class="flex items-center justify-between gap-2 border-b border-line bg-surface px-4 py-2.5 text-xs text-ink-muted">
-								<span class="truncate">lokaweb.id/s/{activeSite.slug}</span>
-								<a
-									href="/s/{activeSite.slug}"
-									class="inline-flex shrink-0 items-center gap-1 font-semibold text-accent-ink hover:underline"
+					<div
+						data-reveal-panel
+						class="mt-8 rounded-3xl border border-line bg-tonal p-2.5 sm:p-3.5"
+					>
+						<!-- Full-width live preview card (no overflow-hidden so custom popover never clips) -->
+						<div class="rounded-2xl border border-line bg-surface">
+							<div class="relative z-30 flex items-center justify-between gap-2 rounded-t-2xl border-b border-line bg-canvas/70 px-3.5 py-2.5 sm:px-4">
+								<span class="hidden min-w-0 truncate text-xs text-ink-muted sm:inline">
+									lokaweb.id/s/{activeSite.slug} · {activeSite.spec.business.location.city}
+								</span>
+
+								<div class="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-end sm:gap-2.5">
+									<!-- Custom Gaya Katalog Popover (zero native OS select) -->
+									<div class="sm:relative" bind:this={catalogMenuEl}>
+										<button
+											type="button"
+											onclick={() => (catalogMenuOpen = !catalogMenuOpen)}
+											aria-haspopup="menu"
+											aria-expanded={catalogMenuOpen}
+											class="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-xs font-medium text-ink shadow-[var(--shadow-xs)] transition-colors hover:border-control"
+										>
+											<LayoutGrid class="h-3.5 w-3.5 shrink-0 text-accent-ink" aria-hidden="true" />
+											<span class="hidden text-ink-muted md:inline">Katalog:</span>
+											<span class="max-w-[148px] truncate font-semibold sm:max-w-none">
+												{catalogStyleLabel(effectiveShowcaseCatalog)}
+											</span>
+											<ChevronDown
+												class="h-3.5 w-3.5 shrink-0 text-ink-muted transition-transform {catalogMenuOpen ? 'rotate-180' : ''}"
+												aria-hidden="true"
+											/>
+										</button>
+
+										{#if catalogMenuOpen}
+											<div
+												role="menu"
+												aria-label="Pilih gaya katalog"
+												class="absolute inset-x-2 top-[calc(100%+6px)] z-50 rounded-2xl border border-line bg-surface p-2.5 shadow-[var(--shadow-lg)] sm:inset-x-auto sm:right-0 sm:top-[calc(100%+8px)] sm:w-[404px]"
+											>
+												<p class="px-1.5 pb-2 text-[11px] font-medium text-ink-muted">
+													Ubah gaya susunan katalog
+												</p>
+												<div class="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+													{#each CATALOG_STYLE_META as opt (opt.id)}
+														{@const active = effectiveShowcaseCatalog === opt.id}
+														<button
+															type="button"
+															role="menuitemradio"
+															aria-checked={active}
+															onclick={() => chooseCatalogStyle(opt.id)}
+															class="flex flex-col rounded-xl border p-2.5 text-left transition-colors {active
+																? 'border-accent bg-accent-tint/70 text-ink'
+																: 'border-transparent bg-canvas/70 text-ink hover:border-line hover:bg-tonal'}"
+														>
+															<span class="flex w-full items-center justify-between gap-1">
+																<span class="text-xs font-semibold leading-tight">{opt.shortLabel}</span>
+																{#if active}
+																	<Check class="h-3.5 w-3.5 shrink-0 text-accent-ink" aria-hidden="true" />
+																{/if}
+															</span>
+															<span class="mt-0.5 line-clamp-1 text-[11px] text-ink-muted">{opt.hint}</span>
+														</button>
+													{/each}
+												</div>
+											</div>
+										{/if}
+									</div>
+
+									<a
+										href="/s/{activeSite.slug}"
+										class="inline-flex min-h-[36px] shrink-0 items-center gap-1 whitespace-nowrap text-xs font-medium text-accent-ink hover:underline"
+									>
+										<span class="sm:hidden">Buka</span>
+										<span class="hidden sm:inline">Buka penuh</span>
+										<ExternalLink class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+									</a>
+								</div>
+							</div>
+
+							<div class="relative z-0 isolate flex justify-center overflow-hidden rounded-b-2xl bg-tonal/45">
+								<div
+									bind:this={showcaseBodyEl}
+									class="h-[500px] w-full overflow-y-auto bg-white transition-[max-width] duration-300 ease-out sm:h-[560px] {viewport === 'mobile'
+										? 'max-w-[390px] border-x border-line shadow-[var(--shadow-sm)]'
+										: ''}"
 								>
-									Buka halaman penuh
-									<ExternalLink class="h-3.5 w-3.5" aria-hidden="true" />
-								</a>
+									<SiteRenderer
+										spec={activeSite.spec}
+										mode="showcase"
+										slug={activeSite.slug}
+										forcedCatalogStyle={previewCatalogOverride ?? undefined}
+									/>
+								</div>
 							</div>
-							<div bind:this={showcaseBodyEl} class="max-h-[560px] overflow-y-auto">
-								<SiteRenderer
-									spec={activeSite.spec}
-									mode="showcase"
-									slug={activeSite.slug}
-									forcedCatalogStyle={previewCatalogOverride ?? undefined}
-								/>
+						</div>
+
+						<!-- Bottom Visual Business Filmstrip Dock -->
+						<div class="mt-3 flex flex-col gap-2.5 lg:flex-row lg:items-center">
+							<div class="flex min-w-0 flex-1 items-center gap-1.5">
+								<button
+									type="button"
+									onclick={() => scrollSiteStrip(-260)}
+									aria-label="Geser daftar usaha ke kiri"
+									class="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-ink-secondary transition-colors hover:border-control hover:text-ink sm:inline-flex"
+								>
+									<ChevronLeft class="h-4 w-4" aria-hidden="true" />
+								</button>
+
+								<div
+									bind:this={siteStripEl}
+									class="landing-scroll-strip flex flex-1 items-center gap-1.5 overflow-x-auto py-0.5"
+								>
+									{#each distinctShowcaseSites as site, idx (site.id)}
+										{@const active = selectedIdx === idx}
+										<button
+											type="button"
+											onclick={() => selectSite(idx)}
+											aria-pressed={active}
+											class="flex shrink-0 items-center gap-2.5 rounded-2xl px-2.5 py-2 text-left transition-colors {active
+												? 'border border-line/90 bg-surface text-ink shadow-[var(--shadow-xs)]'
+												: 'border border-transparent text-ink-secondary hover:bg-surface/70 hover:text-ink'}"
+										>
+											<img
+												src={site.spec.hero.imageUrl || '/images/showcase/coffee-roastery.webp'}
+												alt={site.spec.business.name}
+												loading="lazy"
+												class="h-9 w-9 shrink-0 rounded-lg bg-tonal object-cover"
+											/>
+											<span class="whitespace-nowrap">
+												<span class="block text-xs {active ? 'font-semibold text-ink' : 'font-medium'}">
+													{site.spec.business.name}
+												</span>
+												<span class="block text-[11px] text-ink-muted">
+													{catalogStyleLabel(resolveCatalogStyle(site.spec.design))}
+												</span>
+											</span>
+											{#if active}
+												<span aria-hidden="true" class="ml-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent"></span>
+											{/if}
+										</button>
+									{/each}
+								</div>
+
+								<button
+									type="button"
+									onclick={() => scrollSiteStrip(260)}
+									aria-label="Geser daftar usaha ke kanan"
+									class="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-ink-secondary transition-colors hover:border-control hover:text-ink sm:inline-flex"
+								>
+									<ChevronRight class="h-4 w-4" aria-hidden="true" />
+								</button>
 							</div>
+
+							<a
+								href="/mulai?kategori={activeSite.spec.business.category}&layout={activeSite.spec.design.layoutId}&katalog={effectiveShowcaseCatalog}{activeSite.templateId ? `&desain=${activeSite.templateId}` : ''}"
+								class="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-1.5 rounded-xl bg-accent px-5 text-xs font-semibold text-white transition-colors hover:bg-accent-hover lg:w-auto"
+							>
+								Pakai Gaya Ini
+								<ArrowRight class="h-3.5 w-3.5" aria-hidden="true" />
+							</a>
 						</div>
 					</div>
 				</div>
@@ -643,9 +921,9 @@
 		{/if}
 
 		<!-- Before & After WhatsApp Proof -->
-		<section class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+		<section class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
 			<div data-reveal-heading class="mx-auto max-w-2xl text-center">
-				<h2 class="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+				<h2 class="text-2xl font-medium tracking-[-0.025em] text-ink sm:text-[2rem]">
 					Bandingkan cara lama dan cara rapi
 				</h2>
 				<p class="mt-2 text-[15px] text-ink-secondary">
@@ -655,10 +933,8 @@
 
 			<div data-reveal-grid class="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
 				<div data-reveal-item class="rounded-3xl border border-line bg-tonal p-6 sm:p-8">
-					<span class="inline-flex rounded-full border border-line bg-surface px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-						Sebelum pakai LokaWeb
-					</span>
-					<h3 class="mt-3 text-lg font-semibold text-ink">Chat menumpuk &amp; pertanyaan berulang</h3>
+					<p class="text-xs font-medium text-ink-muted">Sebelum pakai LokaWeb</p>
+					<h3 class="mt-2 text-lg font-medium text-ink">Chat menumpuk &amp; pertanyaan berulang</h3>
 					<ul class="mt-5 space-y-3 text-[15px] text-ink-secondary">
 						<li class="rounded-2xl bg-surface p-3.5 text-sm shadow-[var(--shadow-xs)]">"Kak, daftar harga dan menu lengkapnya ada di mana?"</li>
 						<li class="rounded-2xl bg-surface p-3.5 text-sm shadow-[var(--shadow-xs)]">"Masih buka jam segini kak? Alamat pastinya sebelah mana?"</li>
@@ -666,11 +942,9 @@
 					</ul>
 				</div>
 
-				<div data-reveal-item class="rounded-3xl border border-accent/30 bg-accent-tint/60 p-6 sm:p-8">
-					<span class="inline-flex rounded-full bg-accent px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-white">
-						Sesudah pakai LokaWeb
-					</span>
-					<h3 class="mt-3 text-lg font-semibold text-ink">Satu tautan menjawab semuanya</h3>
+				<div data-reveal-item class="rounded-3xl border border-accent/30 bg-accent-tint/55 p-6 sm:p-8">
+					<p class="text-xs font-medium text-accent-ink">Sesudah pakai LokaWeb</p>
+					<h3 class="mt-2 text-lg font-medium text-ink">Satu tautan menjawab semuanya</h3>
 					<ul class="mt-5 space-y-3 text-[15px] text-ink">
 						<li class="flex items-start gap-3 rounded-2xl border border-line bg-surface p-3.5 text-sm">
 							<Check class="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
@@ -690,10 +964,10 @@
 		</section>
 
 		<!-- 3 Simple Steps with Meta AI Editorial Illustrations -->
-		<section id="cara-kerja" class="border-y border-line bg-surface py-16 sm:py-20">
+		<section id="cara-kerja" class="scroll-mt-20 border-y border-line bg-surface py-16 sm:py-24">
 			<div class="mx-auto max-w-6xl px-4 sm:px-6">
 				<div data-reveal-heading class="max-w-2xl">
-					<h2 class="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+					<h2 class="text-2xl font-medium tracking-[-0.025em] text-ink sm:text-[2rem]">
 						Tiga langkah sederhana sampai tayang
 					</h2>
 					<p class="mt-2 text-[15px] text-ink-secondary">
@@ -705,7 +979,7 @@
 					{#each workflowSteps as item (item.step)}
 						<div
 							data-reveal-item
-							class="group flex flex-col overflow-hidden rounded-3xl border border-line bg-canvas transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-1 hover:border-control hover:shadow-[var(--shadow-sm)]"
+							class="flex flex-col overflow-hidden rounded-3xl border border-line bg-canvas transition-[border-color,box-shadow] duration-200 hover:border-control hover:shadow-[var(--shadow-xs)]"
 						>
 							<div class="landing-illus-frame aspect-[16/10] w-full overflow-hidden border-b border-line bg-tonal">
 								<img
@@ -715,15 +989,15 @@
 									width="960"
 									height="600"
 									loading="lazy"
-									class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+									class="h-full w-full object-cover"
 								/>
 							</div>
 							<div class="flex flex-1 flex-col p-6">
 								<div class="flex items-center justify-between">
-									<span class="rounded-full bg-tonal px-3 py-1 text-xs font-semibold text-ink-secondary">{item.step}</span>
+									<span class="text-xs font-medium text-ink-muted">{item.step}</span>
 									<LokaIcon name={item.icon} class="h-5 w-5 text-accent-ink" />
 								</div>
-								<h3 class="mt-4 text-lg font-semibold text-ink">{item.title}</h3>
+								<h3 class="mt-3 text-lg font-medium text-ink">{item.title}</h3>
 								<p class="mt-2 text-[15px] leading-relaxed text-ink-secondary">{item.desc}</p>
 							</div>
 						</div>
@@ -732,85 +1006,24 @@
 			</div>
 		</section>
 
-		<!-- Real Live Example Directory (6 distinct layout styles) -->
-		{#if distinctShowcaseSites.length > 0}
-			<section class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
-				<div data-reveal-heading class="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
-					<div>
-						<h2 class="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-							Jelajahi contoh situs usaha Nusantara
-						</h2>
-						<p class="mt-2 text-[15px] text-ink-secondary">
-							Kesembilan halaman demo berikut memakai gaya tampilan dan susunan katalog yang berbeda sesuai karakter usahanya.
-						</p>
-					</div>
-				</div>
-
-				<div data-reveal-grid class="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-					{#each distinctShowcaseSites as s (s.id)}
-						<a
-							data-reveal-item
-							href="/s/{s.slug}"
-							class="group overflow-hidden rounded-2xl border border-line bg-surface transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-1 hover:border-accent hover:shadow-[var(--shadow-sm)]"
-						>
-							<div class="aspect-[16/10] overflow-hidden bg-tonal">
-								<img
-									src={s.spec.hero.imageUrl}
-									alt={s.spec.business.name}
-									loading="lazy"
-									class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-								/>
-							</div>
-							<div class="p-5">
-								<div class="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
-									<div class="flex flex-wrap items-center gap-1.5">
-										<span class="rounded-full bg-tonal px-2.5 py-0.5 font-medium text-ink-secondary">
-											{CATEGORY_LABELS[s.spec.business.category] ?? 'UMKM'}
-										</span>
-										<span class="rounded-full bg-accent-tint px-2.5 py-0.5 font-medium text-accent-ink">
-											{catalogStyleLabel(resolveCatalogStyle(s.spec.design))}
-										</span>
-									</div>
-									<span>{s.spec.business.location.city}</span>
-								</div>
-								<h3 class="mt-2.5 text-lg font-semibold text-ink">{s.spec.business.name}</h3>
-								<p class="mt-1 line-clamp-2 text-sm text-ink-secondary">{s.spec.business.tagline}</p>
-							</div>
-						</a>
-					{/each}
-				</div>
-			</section>
-		{/if}
-
 		<!-- Sub-Tema 2 / SDG 8 Impact Section with Flagship Illustration -->
-		<section id="dampak" class="border-t border-line bg-surface py-16 sm:py-20">
+		<section id="dampak" class="scroll-mt-20 bg-canvas py-16 sm:py-24">
 			<div class="mx-auto max-w-6xl px-4 sm:px-6">
 				<div class="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
 					<div data-reveal-heading class="lg:col-span-6">
-						<p class="text-xs font-semibold uppercase tracking-wider text-accent-ink">
+						<p class="text-xs font-medium text-accent-ink">
 							Sub-Tema 2: Economy &amp; Digital Empowerment (SDG 8)
 						</p>
-						<h2 class="mt-2 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+						<h2 class="mt-2 text-2xl font-medium tracking-[-0.025em] text-ink sm:text-[2rem]">
 							Dampak nyata untuk usaha lokal Indonesia
 						</h2>
 						<p class="mt-3 text-[15px] leading-relaxed text-ink-secondary">
 							Dirancang untuk menjawab tiga kebutuhan utama digitalisasi UMKM: menjangkau pelanggan lokal hingga luar negeri, merapikan pencatatan pesanan, serta menjaga kemudahan pakai dari kota mana pun.
 						</p>
-						<div class="mt-5 flex flex-wrap gap-2">
-							<span class="rounded-full border border-line bg-canvas px-3 py-1 text-xs font-medium text-ink-secondary">
-								Pasar Lokal &amp; Ekspor
-							</span>
-							<span class="rounded-full border border-line bg-canvas px-3 py-1 text-xs font-medium text-ink-secondary">
-								Order WA &amp; RFQ
-							</span>
-							<span class="rounded-full border border-line bg-canvas px-3 py-1 text-xs font-medium text-ink-secondary">
-								WIB · WITA · WIT
-							</span>
-						</div>
 					</div>
 
 					<div data-reveal-panel class="lg:col-span-6">
-						<div class="landing-illus-frame overflow-hidden rounded-3xl border border-line bg-tonal shadow-[var(--shadow-md)]">
+						<div class="landing-illus-frame overflow-hidden rounded-3xl border border-line bg-tonal shadow-[var(--shadow-sm)]">
 							<div class="aspect-[16/10] overflow-hidden">
 								<img
 									data-illus-img
@@ -829,12 +1042,12 @@
 				<div data-reveal-grid class="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
 					<div
 						data-reveal-item
-						class="rounded-3xl border border-line bg-canvas p-6 transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-control hover:shadow-[var(--shadow-xs)]"
+						class="rounded-3xl border border-line bg-surface p-6 transition-[border-color,box-shadow] duration-200 hover:border-control hover:shadow-[var(--shadow-xs)]"
 					>
 						<span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-accent-tint text-accent-ink">
 							<LokaIcon name="globe-export" class="h-5 w-5" />
 						</span>
-						<h3 class="mt-4 text-lg font-semibold text-ink">Memperluas akses pasar</h3>
+						<h3 class="mt-4 text-lg font-medium text-ink">Memperluas akses pasar</h3>
 						<p class="mt-2 text-[15px] leading-relaxed text-ink-secondary">
 							Etalase publik ringan yang siap ditempel di Instagram, Google Maps, kartu QR meja A6, maupun dikirim ke buyer ekspor dalam bahasa Inggris.
 						</p>
@@ -842,12 +1055,12 @@
 
 					<div
 						data-reveal-item
-						class="rounded-3xl border border-line bg-canvas p-6 transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-control hover:shadow-[var(--shadow-xs)]"
+						class="rounded-3xl border border-line bg-surface p-6 transition-[border-color,box-shadow] duration-200 hover:border-control hover:shadow-[var(--shadow-xs)]"
 					>
 						<span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-success-bg text-success">
 							<LokaIcon name="whatsapp" class="h-5 w-5" />
 						</span>
-						<h3 class="mt-4 text-lg font-semibold text-ink">Meningkatkan efisiensi operasional</h3>
+						<h3 class="mt-4 text-lg font-medium text-ink">Meningkatkan efisiensi operasional</h3>
 						<p class="mt-2 text-[15px] leading-relaxed text-ink-secondary">
 							Keranjang otomatis menyusun rincian pesanan ke WhatsApp dan menampung permintaan penawaran B2B (RFQ) rapi di satu kotak masuk.
 						</p>
@@ -855,12 +1068,12 @@
 
 					<div
 						data-reveal-item
-						class="rounded-3xl border border-line bg-canvas p-6 transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-control hover:shadow-[var(--shadow-xs)]"
+						class="rounded-3xl border border-line bg-surface p-6 transition-[border-color,box-shadow] duration-200 hover:border-control hover:shadow-[var(--shadow-xs)]"
 					>
 						<span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-tonal text-ink">
 							<LokaIcon name="storefront" class="h-5 w-5" />
 						</span>
-						<h3 class="mt-4 text-lg font-semibold text-ink">Mendorong pertumbuhan ekonomi lokal yang inklusif</h3>
+						<h3 class="mt-4 text-lg font-medium text-ink">Mendorong pertumbuhan ekonomi lokal yang inklusif</h3>
 						<p class="mt-2 text-[15px] leading-relaxed text-ink-secondary">
 							Tanpa coding, ringan untuk jaringan luar Jawa, dan otomatis mengikuti zona waktu lokal WIB, WITA, serta WIT.
 						</p>
@@ -870,10 +1083,10 @@
 		</section>
 
 		<!-- Pricing Tiers -->
-		<section id="harga" class="border-t border-line bg-tonal/60 py-16 sm:py-20">
+		<section id="harga" class="scroll-mt-20 border-t border-line bg-tonal/60 py-16 sm:py-24">
 			<div class="mx-auto max-w-6xl px-4 sm:px-6">
 				<div data-reveal-heading class="mx-auto max-w-2xl text-center">
-					<h2 class="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+					<h2 class="text-2xl font-medium tracking-[-0.025em] text-ink sm:text-[2rem]">
 						Biaya jelas dan terjangkau
 					</h2>
 					<p class="mt-2 text-[15px] text-ink-secondary">
@@ -885,17 +1098,19 @@
 					{#each pricingTiers as tier (tier.name)}
 						<div
 							data-reveal-item
-							class="flex flex-col rounded-3xl border p-6 sm:p-7 {tier.featured ? 'border-accent bg-surface shadow-[var(--shadow-md)]' : 'border-line bg-surface'}"
+							class="flex flex-col rounded-3xl border p-6 sm:p-7 {tier.featured
+								? 'border-accent bg-surface shadow-[var(--shadow-sm)]'
+								: 'border-line bg-surface'}"
 						>
 							<div class="flex items-center justify-between gap-2">
-								<h3 class="text-lg font-semibold text-ink">{tier.name}</h3>
+								<h3 class="text-lg font-medium text-ink">{tier.name}</h3>
 								{#if tier.featured}
-									<span class="rounded-full bg-accent-tint px-3 py-1 text-xs font-semibold text-accent-ink">Paling Diminati</span>
+									<span class="rounded-full bg-accent-tint px-3 py-1 text-xs font-medium text-accent-ink">Paling Diminati</span>
 								{/if}
 							</div>
 							<p class="mt-2 text-sm text-ink-secondary">{tier.desc}</p>
 							<div class="mt-5 flex items-baseline gap-1.5">
-								<span class="tabular-nums text-3xl font-semibold text-ink">{tier.price}</span>
+								<span class="tabular-nums text-3xl font-medium text-ink">{tier.price}</span>
 								<span class="text-sm text-ink-muted">/ {tier.period}</span>
 							</div>
 							<ul class="mt-6 flex-1 space-y-3 text-sm text-ink-secondary">
@@ -908,7 +1123,9 @@
 							</ul>
 							<a
 								href={tier.href}
-								class="mt-7 inline-flex min-h-[48px] w-full items-center justify-center rounded-2xl text-sm font-semibold transition-colors {tier.featured ? 'bg-accent text-white hover:bg-accent-hover' : 'border border-control bg-surface text-ink hover:bg-tonal'}"
+								class="mt-7 inline-flex min-h-[48px] w-full items-center justify-center rounded-xl text-sm font-semibold transition-colors {tier.featured
+									? 'bg-accent text-white hover:bg-accent-hover'
+									: 'border border-control bg-surface text-ink hover:bg-tonal'}"
 							>
 								{tier.cta}
 							</a>
@@ -923,14 +1140,17 @@
 		</section>
 
 		<!-- Plain-language FAQ -->
-		<section class="mx-auto max-w-3xl px-4 py-16 sm:px-6 sm:py-20">
-			<h2 data-reveal-heading class="text-center text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+		<section class="mx-auto max-w-3xl px-4 py-16 sm:px-6 sm:py-24">
+			<h2
+				data-reveal-heading
+				class="text-center text-2xl font-medium tracking-[-0.025em] text-ink sm:text-[2rem]"
+			>
 				Pertanyaan yang sering ditanyakan
 			</h2>
 			<div data-reveal-grid class="mt-8 space-y-3">
 				{#each faqs as f (f.q)}
 					<details data-reveal-item class="group rounded-2xl border border-line bg-surface px-5 py-4">
-						<summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-[15px] font-semibold text-ink">
+						<summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-[15px] font-medium text-ink">
 							<span>{f.q}</span>
 							<ChevronDown class="h-4 w-4 shrink-0 text-ink-muted transition-transform group-open:rotate-180" aria-hidden="true" />
 						</summary>
@@ -941,13 +1161,13 @@
 		</section>
 
 		<!-- Warm Closing CTA -->
-		<section class="border-t border-line bg-surface py-16 sm:py-20">
+		<section class="border-t border-line bg-surface py-16 sm:py-24">
 			<div class="mx-auto max-w-4xl px-4 sm:px-6">
 				<div
 					data-reveal-panel
-					class="rounded-3xl border border-line bg-tonal/70 px-6 py-12 text-center shadow-[var(--shadow-sm)] sm:px-12 sm:py-14"
+					class="rounded-3xl border border-line bg-tonal/70 px-6 py-12 text-center shadow-[var(--shadow-xs)] sm:px-12 sm:py-14"
 				>
-					<h2 class="text-balance text-2xl font-semibold tracking-tight text-ink sm:text-4xl">
+					<h2 class="text-balance text-2xl font-medium tracking-[-0.025em] text-ink sm:text-4xl">
 						Siap punya website rapi untuk usahamu hari ini?
 					</h2>
 					<p class="mx-auto mt-3 max-w-xl text-[16px] text-ink-secondary">
@@ -956,14 +1176,14 @@
 					<div class="mt-7 flex flex-wrap justify-center gap-3">
 						<a
 							href="/mulai"
-							class="inline-flex min-h-[52px] items-center gap-2 rounded-2xl bg-accent px-7 text-[15px] font-semibold text-white shadow-[var(--shadow-sm)] transition-colors hover:bg-accent-hover"
+							class="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-accent px-7 text-[15px] font-semibold text-white shadow-[var(--shadow-xs)] transition-colors hover:bg-accent-hover"
 						>
 							Buat Website Gratis
 							<ArrowRight class="h-4 w-4" aria-hidden="true" />
 						</a>
 						<a
 							href="/masuk"
-							class="inline-flex min-h-[52px] items-center rounded-2xl border border-control bg-surface px-6 text-[15px] font-medium text-ink transition-colors hover:bg-canvas"
+							class="inline-flex min-h-[48px] items-center rounded-xl border border-control bg-surface px-6 text-[15px] font-medium text-ink transition-colors hover:bg-canvas"
 						>
 							Coba Akun Demo UMKM
 						</a>
