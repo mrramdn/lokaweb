@@ -84,6 +84,7 @@
 
 	let draft = $state<SiteSpec | null>(null);
 	let activeKey = $state<string>('');
+	let heroMediaPickerRef = $state<{ applyPendingCrop: () => Promise<void> } | undefined>(undefined);
 
 	// Reset local draft only when the dialog opens for a section
 	$effect(() => {
@@ -137,8 +138,11 @@
 		}
 	}
 
-	function handleSave() {
+	async function handleSave() {
 		if (!draft || !section || section === 'catalog') return;
+		if (section === 'hero') {
+			await heroMediaPickerRef?.applyPendingCrop();
+		}
 		const next = clone(draft);
 		if (section === 'hero') next.meta.sources.hero = 'pemilik';
 		if (section === 'contact') {
@@ -168,6 +172,7 @@
 				<div>
 					<p class="mb-2 text-xs font-medium text-ink">Foto Utama</p>
 					<MediaPicker
+						bind:this={heroMediaPickerRef}
 						{siteId}
 						target="hero"
 						currentUrl={draft.hero.imageUrl}

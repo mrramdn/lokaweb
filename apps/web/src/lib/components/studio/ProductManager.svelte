@@ -1,6 +1,12 @@
 <script lang="ts">
 	import { ArrowLeft, Trash2 } from 'lucide-svelte';
-	import { PRODUCT_BADGE_META, type ProductBadge, type SiteProduct, type SiteSpec } from '$lib/types/site';
+	import {
+		PRODUCT_BADGE_META,
+		resolveCatalogStyle,
+		type ProductBadge,
+		type SiteProduct,
+		type SiteSpec
+	} from '$lib/types/site';
 	import { parseIndonesianPrice } from '$lib/utils/format';
 	import ModalDialog from '$lib/components/ui/ModalDialog.svelte';
 	import ConfirmDialog from '$lib/components/ui/ConfirmDialog.svelte';
@@ -27,6 +33,7 @@
 	let priceText = $state('');
 	let originalPriceText = $state('');
 	let deleteTarget = $state<SiteProduct | null>(null);
+	let mediaPickerRef = $state<{ applyPendingCrop: () => Promise<void> } | undefined>(undefined);
 
 	const BADGE_OPTIONS: Array<{ id: ProductBadge; label: string }> = [
 		{ id: '', label: 'Tanpa Label' },
@@ -130,8 +137,9 @@
 		}
 	}
 
-	function saveProduct() {
+	async function saveProduct() {
 		if (!draft || !draft.name.trim()) return;
+		await mediaPickerRef?.applyPendingCrop();
 		const parsed = parseIndonesianPrice(priceText);
 		const sellPrice = parsed > 0 ? parsed : Number(priceText.replace(/\D/g, '')) || 0;
 		const parsedOrig = parseIndonesianPrice(originalPriceText);
@@ -211,11 +219,13 @@
 				<div>
 					<p class="mb-2 text-xs font-medium text-ink">Foto Produk / Jasa</p>
 					<MediaPicker
+						bind:this={mediaPickerRef}
 						{siteId}
 						target="product"
 						currentUrl={draft.imageUrl}
 						defaultPrompt={draft.name || spec.business.name}
 						layoutStyle={spec.design.layoutId}
+						catalogStyle={resolveCatalogStyle(spec.design)}
 						onchange={(url) => {
 							if (draft) draft.imageUrl = url;
 						}}
