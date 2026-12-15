@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { AlertTriangle, Eye, EyeOff, Pencil, Plus, Trash2 } from 'lucide-svelte';
-	import type { SiteProduct, SiteSpec } from '$lib/types/site';
+	import { productBadgeDisplay, type SiteProduct, type SiteSpec } from '$lib/types/site';
 	import { formatRupiah } from '$lib/utils/format';
 
 	interface Props {
@@ -52,12 +52,24 @@
 		<ul class="space-y-2.5">
 			{#each spec.products as prod (prod.id)}
 				{@const needsPrice = spec.business.mode !== 'export_b2b' && !prod.hidden && prod.price <= 0}
+				{@const pBadge = productBadgeDisplay(prod, 'id')}
+				{@const hasStrike = prod.price > 0 && Number(prod.originalPrice ?? 0) > prod.price}
 				<li class="flex items-center gap-3 rounded-xl border bg-surface p-2.5 transition-opacity {prod.hidden ? 'border-line opacity-65' : needsPrice ? 'border-warning/45' : 'border-line'}">
 					<img src={prod.imageUrl || '/images/showcase/coffee-roastery.webp'} alt={prod.name} class="h-12 w-12 shrink-0 rounded-lg object-cover" />
 					<div class="min-w-0 flex-1">
-						<p class="truncate text-sm font-medium text-ink {prod.hidden ? 'line-through' : ''}">{prod.name}</p>
+						<div class="flex flex-wrap items-center gap-1.5">
+							<p class="truncate text-sm font-medium text-ink {prod.hidden ? 'line-through' : ''}">{prod.name}</p>
+							{#if pBadge}
+								<span class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold" style="background: {pBadge.bg}; color: {pBadge.fg};">
+									{pBadge.text}
+								</span>
+							{/if}
+						</div>
 						<div class="mt-0.5 flex flex-wrap items-center gap-1.5">
 							{#if prod.price > 0}
+								{#if hasStrike}
+									<span class="tabular-nums text-[11px] text-ink-muted line-through">{formatRupiah(Number(prod.originalPrice ?? 0))}</span>
+								{/if}
 								<p class="tabular-nums text-xs text-ink-muted">{formatRupiah(prod.price)}</p>
 							{:else if spec.business.mode === 'export_b2b'}
 								<p class="text-xs text-ink-muted">Harga RFQ</p>

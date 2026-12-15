@@ -1,14 +1,21 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { ArrowLeft, ArrowRight, Check, LayoutGrid, Loader2, MessageSquareText, ShieldCheck, Sparkles } from 'lucide-svelte';
+	import { ArrowLeft, ArrowRight, Check, Loader2 } from 'lucide-svelte';
+	import LokaIcon from '$lib/components/ui/LokaIcon.svelte';
 	import Navbar from '$lib/components/ui/Navbar.svelte';
 	import { toastStore } from '$lib/stores/toast.svelte';
 	import {
 		CATEGORY_LABELS,
+		catalogStyleLabel,
+		LAYOUT_DEFAULT_CATALOG,
 		MODE_LABELS,
+		resolveCatalogStyle,
 		type BusinessCategory,
 		type BusinessMode,
+		type CatalogStyle,
+		type LayoutId,
+		type ResolvedCatalogStyle,
 		type StarterTemplate,
 		type Timezone
 	} from '$lib/types/site';
@@ -28,10 +35,39 @@
 	let timezone = $state<Timezone>('WIB');
 	let whatsapp = $state('');
 	let bilingual = $state(false);
+	let layoutId = $state<LayoutId>('editorial');
+	let catalogStyle = $state<CatalogStyle>('auto');
+	let layoutPinnedByUser = $state(false);
 	let errorMsg = $state('');
 	let generating = $state(false);
 
 	let initialized = $state(false);
+
+	const STYLE_PRESETS: Array<{
+		layoutId: LayoutId;
+		catalogStyle: ResolvedCatalogStyle;
+		title: string;
+		desc: string;
+	}> = [
+		{ layoutId: 'boutique', catalogStyle: 'lookbook', title: 'Lookbook 2 Kolom', desc: 'Foto tegak 2 kolom di HP, cocok fashion & kriya' },
+		{ layoutId: 'gallery', catalogStyle: 'atelier', title: 'Galeri Gelap Atelier', desc: 'Kanvas gelap tenang dengan bingkai foto pameran' },
+		{ layoutId: 'pantry', catalogStyle: 'hud', title: 'Pantry Kemasan HUD', desc: 'Nuansa hangat cerah + tag kategori & harga di foto' },
+		{ layoutId: 'minimal', catalogStyle: 'atelier', title: 'Minimalis Shoji Kyoto', desc: 'Panel judul buram halus & batas arsitektural 1px' },
+		{ layoutId: 'export', catalogStyle: 'spotlight', title: 'Tab & Spek Ekspor', desc: 'Hero tegas + tabel spek & tombol tab foto' },
+		{ layoutId: 'artisan', catalogStyle: 'carousel', title: 'Galeri Geser Samping', desc: 'Foto kiri & katalog geser horizontal ringkas' },
+		{ layoutId: 'culinary', catalogStyle: 'menu', title: 'Menu Ringkas Kuliner', desc: 'Foto besar + baris daftar menu cepat pesan' },
+		{ layoutId: 'service', catalogStyle: 'list', title: 'Tabel Tarif Jasa', desc: 'Jelas mencantumkan harga & estimasi waktu' },
+		{ layoutId: 'editorial', catalogStyle: 'grid', title: 'Editorial Kartu Bento', desc: '1 produk utama lebar + kartu rapi' }
+	];
+
+	function defaultLayoutForCategory(cat: BusinessCategory): LayoutId {
+		if (cat === 'fashion') return 'boutique';
+		if (cat === 'ekspor') return 'export';
+		if (cat === 'kerajinan') return 'artisan';
+		if (cat === 'kuliner' || cat === 'kue') return 'culinary';
+		if (cat === 'jasa') return 'service';
+		return 'editorial';
+	}
 
 	const exampleStories = [
 		{
@@ -77,6 +113,8 @@
 		const qDesain = sp.get('desain');
 		const qMode = sp.get('mode');
 		const qStory = sp.get('story');
+		const qLayout = sp.get('layout');
+		const qKatalog = sp.get('katalog');
 
 		if (qCat && qCat in CATEGORY_LABELS) {
 			category = qCat as BusinessCategory;
@@ -86,6 +124,7 @@
 			} else if (qCat === 'jasa') {
 				mode = 'service_local';
 			}
+			layoutId = defaultLayoutForCategory(category);
 		}
 		if (qMode && qMode in MODE_LABELS) {
 			mode = qMode as BusinessMode;
@@ -94,6 +133,15 @@
 		if (qDesain) {
 			selectedTemplateId = qDesain;
 			inputMode = 'template';
+		}
+		if (qLayout && qLayout in LAYOUT_DEFAULT_CATALOG) {
+			layoutId = qLayout as LayoutId;
+			catalogStyle = LAYOUT_DEFAULT_CATALOG[layoutId];
+			layoutPinnedByUser = true;
+		}
+		if (qKatalog && ['auto', 'grid', 'lookbook', 'spotlight', 'carousel', 'menu', 'list', 'atelier', 'hud'].includes(qKatalog)) {
+			catalogStyle = qKatalog as CatalogStyle;
+			layoutPinnedByUser = true;
 		}
 		if (qStory) {
 			story = qStory;
@@ -128,12 +176,20 @@
 			if (hint.city && !city.trim()) city = hint.city;
 			if (hint.province && !province.trim()) province = hint.province;
 			if (hint.city) timezone = hint.timezone;
+			if (!layoutPinnedByUser) {
+				layoutId = defaultLayoutForCategory(category);
+				catalogStyle = LAYOUT_DEFAULT_CATALOG[layoutId];
+			}
 		} else {
 			const tpl = templates.find((t) => t.id === selectedTemplateId);
 			if (tpl) {
 				category = tpl.category;
 				mode = tpl.mode;
 				if (tpl.mode === 'export_b2b') bilingual = true;
+				if (!layoutPinnedByUser) {
+					layoutId = tpl.layoutId;
+					catalogStyle = resolveCatalogStyle(tpl.spec.design);
+				}
 			}
 		}
 		step = 2;
@@ -156,7 +212,9 @@
 					city: city.trim() || undefined,
 					province: province.trim() || undefined,
 					whatsapp: whatsapp.trim() || undefined,
-					bilingual
+					bilingual,
+					layoutId,
+					catalogStyle
 				})
 			});
 			const data = await res.json().catch(() => null);
@@ -222,14 +280,14 @@
 						onclick={() => (inputMode = 'story')}
 						class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-colors {inputMode === 'story' ? 'bg-surface text-ink shadow-[var(--shadow-xs)]' : 'text-ink-muted hover:text-ink'}"
 					>
-						<MessageSquareText class="h-4 w-4" aria-hidden="true" />Ceritakan Usaha
+						<LokaIcon name="story" class="h-4 w-4" />Ceritakan Usaha
 					</button>
 					<button
 						type="button"
 						onclick={() => (inputMode = 'template')}
 						class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-colors {inputMode === 'template' ? 'bg-surface text-ink shadow-[var(--shadow-xs)]' : 'text-ink-muted hover:text-ink'}"
 					>
-						<LayoutGrid class="h-4 w-4" aria-hidden="true" />Pilih Desain
+						<LokaIcon name="templates" class="h-4 w-4" />Pilih Desain
 					</button>
 				</div>
 
@@ -279,7 +337,12 @@
 								</div>
 								<div class="p-3.5">
 									<p class="text-sm font-semibold text-ink">{tpl.name}</p>
-									<p class="mt-0.5 text-xs text-ink-secondary">{CATEGORY_LABELS[tpl.category]}</p>
+									<div class="mt-1 flex flex-wrap items-center gap-1.5">
+										<span class="text-xs text-ink-secondary">{CATEGORY_LABELS[tpl.category]}</span>
+										<span class="rounded-full bg-accent-tint px-2 py-0.5 text-[10px] font-semibold text-accent-ink">
+											{catalogStyleLabel(resolveCatalogStyle(tpl.spec.design))}
+										</span>
+									</div>
 								</div>
 							</button>
 						{/each}
@@ -330,6 +393,10 @@
 									if (category === 'ekspor') { mode = 'export_b2b'; bilingual = true; }
 									else if (category === 'jasa') mode = 'service_local';
 									else mode = 'umkm_catalog';
+									if (!layoutPinnedByUser) {
+										layoutId = defaultLayoutForCategory(category);
+										catalogStyle = LAYOUT_DEFAULT_CATALOG[layoutId];
+									}
 								}}
 								class="mt-1.5 min-h-[48px] w-full rounded-xl border border-control bg-canvas px-3 text-sm text-ink"
 							>
@@ -395,7 +462,7 @@
 							class="mt-1.5 min-h-[48px] w-full rounded-xl border border-control bg-canvas px-4 text-sm text-ink"
 						/>
 						<span class="mt-1.5 flex items-center gap-1.5 text-xs text-ink-muted">
-							<ShieldCheck class="h-3.5 w-3.5 text-success" aria-hidden="true" />
+							<LokaIcon name="shield" class="h-4 w-4 text-success" />
 							Nomor WhatsApp disamarkan otomatis dan tidak pernah dikirim ke layanan AI eksternal.
 						</span>
 					</label>
@@ -404,6 +471,38 @@
 						<input type="checkbox" bind:checked={bilingual} class="h-4 w-4 accent-[var(--accent)]" />
 						<span>Aktifkan tombol dua bahasa (Indonesia &amp; Inggris) untuk menjangkau buyer luar negeri.</span>
 					</label>
+
+					<div>
+						<div class="mb-2">
+							<p class="text-sm font-medium text-ink">Gaya Tampilan &amp; Katalog Produk</p>
+							<p class="text-xs text-ink-muted">Agar tiap situs tampil unik sesuai usahamu. Masih bisa diganti kapan saja di Studio.</p>
+						</div>
+						<div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+							{#each STYLE_PRESETS as preset (preset.layoutId)}
+								{@const active = layoutId === preset.layoutId && (catalogStyle === 'auto' || catalogStyle === preset.catalogStyle)}
+								<button
+									type="button"
+									onclick={() => {
+										layoutId = preset.layoutId;
+										catalogStyle = preset.catalogStyle;
+										layoutPinnedByUser = true;
+									}}
+									aria-pressed={active}
+									class="flex flex-col rounded-2xl border p-3 text-left transition-colors {active ? 'border-accent bg-accent-tint/50 ring-1 ring-accent' : 'border-line bg-canvas hover:border-control'}"
+								>
+									<div class="flex items-center justify-between gap-2">
+										<p class="text-xs font-semibold text-ink">{preset.title}</p>
+										{#if active}
+											<span class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-accent text-white">
+												<Check class="h-2.5 w-2.5" aria-hidden="true" />
+											</span>
+										{/if}
+									</div>
+									<p class="mt-1 text-[11px] leading-relaxed text-ink-secondary">{preset.desc}</p>
+								</button>
+							{/each}
+						</div>
+					</div>
 				</div>
 
 				{#if errorMsg}
@@ -425,7 +524,7 @@
 						onclick={generateWebsite}
 						class="inline-flex min-h-[50px] items-center gap-2 rounded-2xl bg-accent px-7 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-60"
 					>
-						<Sparkles class="h-4 w-4" aria-hidden="true" />
+						<LokaIcon name="spark" class="h-4 w-4" />
 						Susun Website Sekarang
 					</button>
 				</div>

@@ -4,7 +4,15 @@
 	import Footer from '$lib/components/ui/Footer.svelte';
 	import ModalDialog from '$lib/components/ui/ModalDialog.svelte';
 	import SiteRenderer from '$lib/components/renderer/SiteRenderer.svelte';
-	import { CATEGORY_LABELS, MODE_LABELS, type StarterTemplate } from '$lib/types/site';
+	import {
+		CATALOG_STYLE_META,
+		CATEGORY_LABELS,
+		catalogStyleLabel,
+		MODE_LABELS,
+		resolveCatalogStyle,
+		type CatalogStyle,
+		type StarterTemplate
+	} from '$lib/types/site';
 
 	let templates = $state<StarterTemplate[]>([]);
 	let loading = $state(true);
@@ -12,6 +20,7 @@
 	let sector = $state('semua');
 	let previewTpl = $state<StarterTemplate | null>(null);
 	let previewDevice = $state<'desktop' | 'mobile'>('desktop');
+	let previewCatalog = $state<CatalogStyle>('auto');
 
 	$effect(() => {
 		fetch('/api/templates')
@@ -132,6 +141,9 @@
 							<span class="absolute top-3 left-3 rounded-full bg-surface/92 px-3 py-1 text-xs font-semibold text-ink backdrop-blur-sm">
 								{CATEGORY_LABELS[tpl.category]}
 							</span>
+							<span class="absolute top-3 right-3 rounded-full bg-accent/90 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
+								{catalogStyleLabel(resolveCatalogStyle(tpl.spec.design))}
+							</span>
 						</div>
 
 						<div class="flex flex-1 flex-col p-5">
@@ -151,14 +163,14 @@
 							<div class="mt-5 flex items-center gap-2 pt-3 border-t border-line">
 								<button
 									type="button"
-									onclick={() => { previewTpl = tpl; previewDevice = 'desktop'; }}
+									onclick={() => { previewTpl = tpl; previewDevice = 'desktop'; previewCatalog = 'auto'; }}
 									class="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-control bg-surface px-3 text-sm font-medium text-ink hover:bg-tonal"
 								>
 									<Eye class="h-4 w-4" aria-hidden="true" />
 									Pratinjau
 								</button>
 								<a
-									href="/mulai?desain={tpl.id}&kategori={tpl.category}"
+									href="/mulai?desain={tpl.id}&kategori={tpl.category}&layout={tpl.layoutId}"
 									class="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-accent px-3 text-sm font-semibold text-white hover:bg-accent-hover"
 								>
 									Pakai
@@ -184,8 +196,8 @@
 >
 	{#if previewTpl}
 		<div class="space-y-4">
-			<div class="flex items-center justify-between gap-2">
-				<p class="text-xs text-ink-secondary">Tampilan interaktif penuh. Seluruh teks, harga, dan foto bisa diubah di Studio.</p>
+			<div class="flex flex-wrap items-center justify-between gap-2">
+				<p class="text-xs text-ink-secondary">Tampilan interaktif penuh. Coba ubah gaya katalog atau ukuran layar langsung di bawah.</p>
 				<div class="inline-flex rounded-xl border border-line bg-tonal p-1">
 					<button
 						type="button"
@@ -206,9 +218,36 @@
 				</div>
 			</div>
 
+			<div class="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-tonal/70 px-3 py-2">
+				<span class="mr-1 text-[11px] font-semibold text-ink-muted">Gaya katalog:</span>
+				<button
+					type="button"
+					onclick={() => (previewCatalog = 'auto')}
+					aria-pressed={previewCatalog === 'auto'}
+					class="min-h-[28px] rounded-full border px-2.5 text-[11px] font-medium transition-colors {previewCatalog === 'auto' ? 'border-accent bg-accent text-white' : 'border-line bg-surface text-ink-secondary hover:text-ink'}"
+				>
+					Bawaan ({catalogStyleLabel(resolveCatalogStyle(previewTpl.spec.design))})
+				</button>
+				{#each CATALOG_STYLE_META as opt (opt.id)}
+					<button
+						type="button"
+						onclick={() => (previewCatalog = opt.id)}
+						aria-pressed={previewCatalog === opt.id}
+						class="min-h-[28px] rounded-full border px-2.5 text-[11px] font-medium transition-colors {previewCatalog === opt.id ? 'border-accent bg-accent text-white' : 'border-line bg-surface text-ink-secondary hover:text-ink'}"
+					>
+						{opt.shortLabel}
+					</button>
+				{/each}
+			</div>
+
 			<div class="flex justify-center rounded-2xl border border-line bg-tonal p-3">
 				<div class="w-full overflow-hidden rounded-xl border border-line bg-white transition-all {previewDevice === 'mobile' ? 'max-w-[390px]' : ''}">
-					<SiteRenderer spec={previewTpl.spec} mode="showcase" slug={previewTpl.sampleSlug} />
+					<SiteRenderer
+						spec={previewTpl.spec}
+						mode="showcase"
+						slug={previewTpl.sampleSlug}
+						forcedCatalogStyle={previewCatalog}
+					/>
 				</div>
 			</div>
 		</div>
@@ -223,7 +262,7 @@
 		</button>
 		{#if previewTpl}
 			<a
-				href="/mulai?desain={previewTpl.id}&kategori={previewTpl.category}"
+				href="/mulai?desain={previewTpl.id}&kategori={previewTpl.category}&layout={previewTpl.layoutId}{previewCatalog !== 'auto' ? `&katalog=${previewCatalog}` : ''}"
 				class="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-accent px-5 text-sm font-semibold text-white hover:bg-accent-hover"
 			>
 				Gunakan Desain Ini

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { ArrowLeft, Trash2 } from 'lucide-svelte';
-	import type { SiteProduct, SiteSpec } from '$lib/types/site';
+	import { PRODUCT_BADGE_META, type ProductBadge, type SiteProduct, type SiteSpec } from '$lib/types/site';
 	import { parseIndonesianPrice } from '$lib/utils/format';
 	import ModalDialog from '$lib/components/ui/ModalDialog.svelte';
 	import ConfirmDialog from '$lib/components/ui/ConfirmDialog.svelte';
@@ -25,7 +25,23 @@
 	let wasOpen = $state(false);
 	let draft = $state<SiteProduct | null>(null);
 	let priceText = $state('');
+	let originalPriceText = $state('');
 	let deleteTarget = $state<SiteProduct | null>(null);
+
+	const BADGE_OPTIONS: Array<{ id: ProductBadge; label: string }> = [
+		{ id: '', label: 'Tanpa Label' },
+		{ id: 'diskon', label: PRODUCT_BADGE_META.diskon.label },
+		{ id: 'terlaris', label: PRODUCT_BADGE_META.terlaris.label },
+		{ id: 'baru', label: PRODUCT_BADGE_META.baru.label },
+		{ id: 'terbatas', label: PRODUCT_BADGE_META.terbatas.label },
+		{ id: 'rekomendasi', label: PRODUCT_BADGE_META.rekomendasi.label }
+	];
+
+	let liveDiscountPct = $derived.by(() => {
+		const sell = parseIndonesianPrice(priceText) || Number(priceText.replace(/\D/g, '')) || 0;
+		const orig = parseIndonesianPrice(originalPriceText) || Number(originalPriceText.replace(/\D/g, '')) || 0;
+		return sell > 0 && orig > sell ? Math.max(1, Math.round(((orig - sell) * 100) / orig)) : 0;
+	});
 
 	let isEditingExisting = $derived(
 		Boolean(draft && spec.products.some((p) => p.id === draft?.id))
@@ -37,7 +53,9 @@
 			name: '',
 			nameEn: '',
 			price: 0,
+			originalPrice: 0,
 			priceNote: '',
+			badge: '',
 			unit: spec.business.mode === 'service_local' ? 'per layanan' : 'per pcs',
 			moq: '',
 			hsCode: '',
@@ -59,6 +77,7 @@
 				if (found) {
 					draft = clone(found);
 					priceText = found.price > 0 ? String(found.price) : '';
+					originalPriceText = found.originalPrice && found.originalPrice > 0 ? String(found.originalPrice) : '';
 					view = 'form';
 					openedDirectly = true;
 					return;
@@ -66,18 +85,21 @@
 			} else if (initialMode === 'add') {
 				draft = makeBlankProduct();
 				priceText = '';
+				originalPriceText = '';
 				view = 'form';
 				openedDirectly = true;
 				return;
 			}
 			draft = null;
 			priceText = '';
+			originalPriceText = '';
 			view = 'list';
 			openedDirectly = false;
 		} else if (!open && wasOpen) {
 			wasOpen = false;
 			draft = null;
 			priceText = '';
+			originalPriceText = '';
 			view = 'list';
 			openedDirectly = false;
 		}
@@ -87,9 +109,11 @@
 		if (prod) {
 			draft = clone(prod);
 			priceText = prod.price > 0 ? String(prod.price) : '';
+			originalPriceText = prod.originalPrice && prod.originalPrice > 0 ? String(prod.originalPrice) : '';
 		} else {
 			draft = makeBlankProduct();
 			priceText = '';
+			originalPriceText = '';
 		}
 		openedDirectly = false;
 		view = 'form';
@@ -101,6 +125,7 @@
 		} else {
 			draft = null;
 			priceText = '';
+			originalPriceText = '';
 			view = 'list';
 		}
 	}
@@ -108,11 +133,18 @@
 	function saveProduct() {
 		if (!draft || !draft.name.trim()) return;
 		const parsed = parseIndonesianPrice(priceText);
+		const sellPrice = parsed > 0 ? parsed : Number(priceText.replace(/\D/g, '')) || 0;
+		const parsedOrig = parseIndonesianPrice(originalPriceText);
+		const rawOrig = parsedOrig > 0 ? parsedOrig : Number(originalPriceText.replace(/\D/g, '')) || 0;
+		const validOriginalPrice = sellPrice > 0 && rawOrig > sellPrice ? rawOrig : 0;
+		const chosenBadge = (draft.badge ?? '') as ProductBadge;
 		const item: SiteProduct = {
 			...draft,
 			name: draft.name.trim(),
 			nameEn: draft.nameEn.trim() || draft.name.trim(),
-			price: parsed > 0 ? parsed : Number(priceText.replace(/\D/g, '')) || 0
+			price: sellPrice,
+			originalPrice: validOriginalPrice,
+			badge: validOriginalPrice > 0 && !chosenBadge ? 'diskon' : chosenBadge
 		};
 		onmutate((d) => {
 			const i = d.products.findIndex((p) => p.id === item.id);
@@ -126,6 +158,7 @@
 		} else {
 			draft = null;
 			priceText = '';
+			originalPriceText = '';
 			view = 'list';
 		}
 	}
@@ -202,9 +235,9 @@
 						/>
 					</label>
 
-					<div class="grid grid-cols-2 gap-3">
+					<div class="grid grid-cols-2 items-end gap-3">
 						<label for="product-price" class="block text-xs font-medium text-ink">
-							Harga (mis. 25rb)
+							<span>Harga Jual (mis. 25rb)</span>
 							<input
 								id="product-price"
 								name="productPrice"
@@ -214,6 +247,25 @@
 								class="tabular-nums mt-1 min-h-[42px] w-full rounded-xl border border-control bg-canvas px-3 text-sm text-ink"
 							/>
 						</label>
+						<label for="product-original-price" class="block text-xs font-medium text-ink">
+							<span class="flex items-center justify-between gap-1">
+								<span>Harga Coret</span>
+								{#if liveDiscountPct > 0}
+									<span class="shrink-0 rounded bg-danger-bg px-1.5 py-0.5 text-[10px] font-bold text-danger">Hemat {liveDiscountPct}%</span>
+								{/if}
+							</span>
+							<input
+								id="product-original-price"
+								name="productOriginalPrice"
+								type="text"
+								bind:value={originalPriceText}
+								placeholder="Opsional (mis. 35rb)"
+								class="tabular-nums mt-1 min-h-[42px] w-full rounded-xl border border-control bg-canvas px-3 text-sm text-ink"
+							/>
+						</label>
+					</div>
+
+					<div class="grid grid-cols-2 gap-3">
 						<label for="product-unit" class="block text-xs font-medium text-ink">
 							Satuan
 							<input
@@ -225,19 +277,42 @@
 								class="mt-1 min-h-[42px] w-full rounded-xl border border-control bg-canvas px-3 text-sm text-ink"
 							/>
 						</label>
+						<label for="product-category" class="block text-xs font-medium text-ink">
+							Kategori
+							<input
+								id="product-category"
+								name="productCategory"
+								type="text"
+								bind:value={draft.category}
+								placeholder="Mis. Produk Utama"
+								class="mt-1 min-h-[42px] w-full rounded-xl border border-control bg-canvas px-3 text-sm text-ink"
+							/>
+						</label>
 					</div>
 
-					<label for="product-category" class="block text-xs font-medium text-ink">
-						Kategori
-						<input
-							id="product-category"
-							name="productCategory"
-							type="text"
-							bind:value={draft.category}
-							placeholder="Mis. Produk Utama"
-							class="mt-1 min-h-[42px] w-full rounded-xl border border-control bg-canvas px-3 text-sm text-ink"
-						/>
-					</label>
+					<div>
+						<p class="text-xs font-medium text-ink">Label Produk (opsional)</p>
+						<div class="mt-1.5 flex flex-wrap gap-1.5" role="group" aria-label="Pilih label produk">
+							{#each BADGE_OPTIONS as opt (opt.id)}
+								{@const selectedBadge = (draft.badge ?? '') === opt.id}
+								<button
+									type="button"
+									onclick={() => {
+										if (draft) draft.badge = opt.id;
+									}}
+									aria-pressed={selectedBadge}
+									class="min-h-[34px] rounded-full border px-3 text-xs font-semibold transition-colors {selectedBadge
+										? 'border-accent bg-accent text-white'
+										: 'border-control bg-canvas text-ink-secondary hover:text-ink'}"
+								>
+									{opt.label}
+								</button>
+							{/each}
+						</div>
+						<p class="mt-1 text-[11px] text-ink-muted">
+							Produk Diskon tampil di rak promo atas; Paling Laris tampil di rak tengah.
+						</p>
+					</div>
 
 					{#if spec.business.mode === 'export_b2b'}
 						<div class="grid grid-cols-2 gap-3">
@@ -360,6 +435,7 @@
 				else {
 					draft = null;
 					priceText = '';
+					originalPriceText = '';
 					view = 'list';
 				}
 			}
