@@ -5,10 +5,7 @@
 		ArrowRight,
 		Check,
 		ChevronDown,
-		ChevronLeft,
-		ChevronRight,
 		ExternalLink,
-		LayoutGrid,
 		Monitor,
 		Smartphone
 	} from 'lucide-svelte';
@@ -18,11 +15,9 @@
 	import Footer from '$lib/components/ui/Footer.svelte';
 	import SiteRenderer from '$lib/components/renderer/SiteRenderer.svelte';
 	import {
-		CATALOG_STYLE_META,
 		SITE_PALETTES,
 		catalogStyleLabel,
 		resolveCatalogStyle,
-		type CatalogStyle,
 		type LayoutId,
 		type SiteRecord
 	} from '$lib/types/site';
@@ -237,10 +232,6 @@
 
 	let selectedIdx = $state(0);
 	let viewport = $state<'desktop' | 'mobile'>('desktop');
-	let previewCatalogOverride = $state<CatalogStyle | null>(null);
-	let catalogMenuOpen = $state(false);
-	let catalogMenuEl: HTMLElement | undefined = $state();
-	let siteStripEl: HTMLElement | undefined = $state();
 
 	let pageRootEl: HTMLElement | undefined = $state();
 	let showcaseBodyEl: HTMLElement | undefined = $state();
@@ -274,13 +265,6 @@
 	let heroRightSite = $derived(heroTriptychSites.length > 2 ? heroTriptychSites[heroRightIdx] ?? null : null);
 
 	let activeSite = $derived(distinctShowcaseSites[selectedIdx] ?? distinctShowcaseSites[0] ?? null);
-	let effectiveShowcaseCatalog = $derived(
-		activeSite
-			? previewCatalogOverride && previewCatalogOverride !== 'auto'
-				? previewCatalogOverride
-				: resolveCatalogStyle(activeSite.spec.design)
-			: 'grid'
-	);
 
 	function paletteFor(site: SiteRecord) {
 		return SITE_PALETTES.find((p) => p.id === site.spec.design.paletteId) ?? SITE_PALETTES[0];
@@ -310,40 +294,12 @@
 
 	function selectSite(idx: number) {
 		selectedIdx = idx;
-		previewCatalogOverride = null;
-		catalogMenuOpen = false;
 		void animateShowcaseSwap(showcaseBodyEl ?? null);
 	}
 
 	function setViewport(mode: 'desktop' | 'mobile') {
 		viewport = mode;
 		void animateShowcaseSwap(showcaseBodyEl ?? null);
-	}
-
-	function setShowcaseCatalog(style: CatalogStyle | null) {
-		previewCatalogOverride = style;
-		void animateShowcaseSwap(showcaseBodyEl ?? null);
-	}
-
-	function chooseCatalogStyle(id: CatalogStyle) {
-		setShowcaseCatalog(id);
-		catalogMenuOpen = false;
-	}
-
-	function scrollSiteStrip(delta: number) {
-		siteStripEl?.scrollBy({ left: delta, behavior: 'smooth' });
-	}
-
-	function handleWindowClick(e: MouseEvent) {
-		if (catalogMenuOpen && catalogMenuEl && !catalogMenuEl.contains(e.target as Node)) {
-			catalogMenuOpen = false;
-		}
-	}
-
-	function handleWindowKeydown(e: KeyboardEvent) {
-		if (e.key === 'Escape' && catalogMenuOpen) {
-			catalogMenuOpen = false;
-		}
 	}
 
 	onMount(() => {
@@ -365,8 +321,6 @@
 		};
 	});
 </script>
-
-<svelte:window onclick={handleWindowClick} onkeydown={handleWindowKeydown} />
 
 <svelte:head>
 	<title>LokaWeb - Buat Website UMKM &amp; Ekspor Tanpa Ribet</title>
@@ -395,7 +349,7 @@
 						class="text-[2.35rem] font-medium leading-[1.06] tracking-[-0.035em] text-ink sm:text-[3.5rem] lg:text-[4rem]"
 					>
 						Ceritakan usahamu,<br />
-						<span class="pr-1.5 font-serif font-normal italic text-accent-ink">website</span>langsung jadi
+						<span class="pr-1 font-serif font-normal italic text-accent-ink">website</span> langsung jadi
 					</h1>
 					<p
 						data-hero-stagger
@@ -707,7 +661,7 @@
 			</div>
 		</section>
 
-		<!-- Interactive 9-Layout Full-Width Showcase + Custom Popover + Bottom Filmstrip Dock -->
+		<!-- Interactive 9-Layout Showcase with Flush Sidebar -->
 		{#if distinctShowcaseSites.length > 0 && activeSite}
 			<section id="contoh" class="scroll-mt-20 border-y border-line bg-surface py-16 sm:py-24">
 				<div class="mx-auto max-w-6xl px-4 sm:px-6">
@@ -717,7 +671,7 @@
 								Satu platform, 9 gaya website berbeda
 							</h2>
 							<p class="mt-2 max-w-xl text-[15px] text-ink-secondary">
-								Pilih contoh usaha di bawah atau ganti susunan katalognya langsung.
+								Setiap template sudah memiliki gaya tampilan dan katalog berbeda. Pilih contoh usaha untuk melihat hasil aslinya.
 							</p>
 						</div>
 
@@ -759,68 +713,91 @@
 						data-reveal-panel
 						class="mt-8 rounded-3xl border border-line bg-tonal p-2.5 sm:p-3.5"
 					>
-						<!-- Full-width live preview card (no overflow-hidden so custom popover never clips) -->
-						<div class="rounded-2xl border border-line bg-surface">
-							<div class="relative z-30 flex items-center justify-between gap-2 rounded-t-2xl border-b border-line bg-canvas/70 px-3.5 py-2.5 sm:px-4">
-								<span class="hidden min-w-0 truncate text-xs text-ink-muted sm:inline">
-									lokaweb.id/s/{activeSite.slug} · {activeSite.spec.business.location.city}
-								</span>
+						<!-- Mobile & tablet horizontal template switcher -->
+						<div class="landing-scroll-strip mb-2.5 flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:hidden">
+							{#each distinctShowcaseSites as site, idx (site.id)}
+								{@const active = selectedIdx === idx}
+								<button
+									type="button"
+									onclick={() => selectSite(idx)}
+									aria-pressed={active}
+									class="flex shrink-0 items-center gap-2 rounded-2xl px-2.5 py-2 text-left transition-colors {active
+										? 'border border-line/90 bg-surface text-ink shadow-[var(--shadow-xs)]'
+										: 'border border-transparent text-ink-secondary hover:bg-surface/70 hover:text-ink'}"
+								>
+									<img
+										src={site.spec.hero.imageUrl || '/images/showcase/coffee-roastery.webp'}
+										alt={site.spec.business.name}
+										loading="lazy"
+										class="h-8 w-8 shrink-0 rounded-lg bg-tonal object-cover"
+									/>
+									<span class="whitespace-nowrap">
+										<span class="block text-xs {active ? 'font-semibold text-ink' : 'font-medium'}">
+											{site.spec.business.name}
+										</span>
+										<span class="block text-[11px] text-ink-muted">
+											{catalogStyleLabel(resolveCatalogStyle(site.spec.design))}
+										</span>
+									</span>
+								</button>
+							{/each}
+						</div>
 
-								<div class="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-end sm:gap-2.5">
-									<!-- Custom Gaya Katalog Popover (zero native OS select) -->
-									<div class="sm:relative" bind:this={catalogMenuEl}>
+						<!-- Desktop flush sidebar + live preview split -->
+						<div class="grid grid-cols-1 gap-3 lg:grid-cols-[276px_minmax(0,1fr)] lg:items-stretch xl:grid-cols-[292px_minmax(0,1fr)]">
+							<aside
+								aria-label="Pilih contoh website"
+								class="hidden rounded-2xl border border-line bg-surface p-2 lg:flex lg:flex-col"
+							>
+								<div class="flex flex-1 flex-col justify-between gap-0.5">
+									{#each distinctShowcaseSites as site, idx (site.id)}
+										{@const active = selectedIdx === idx}
 										<button
 											type="button"
-											onclick={() => (catalogMenuOpen = !catalogMenuOpen)}
-											aria-haspopup="menu"
-											aria-expanded={catalogMenuOpen}
-											class="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-xs font-medium text-ink shadow-[var(--shadow-xs)] transition-colors hover:border-control"
+											onclick={() => selectSite(idx)}
+											aria-pressed={active}
+											class="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors {active
+												? 'bg-tonal text-ink shadow-[var(--shadow-xs)]'
+												: 'text-ink-secondary hover:bg-tonal/60 hover:text-ink'}"
 										>
-											<LayoutGrid class="h-3.5 w-3.5 shrink-0 text-accent-ink" aria-hidden="true" />
-											<span class="hidden text-ink-muted md:inline">Katalog:</span>
-											<span class="max-w-[148px] truncate font-semibold sm:max-w-none">
-												{catalogStyleLabel(effectiveShowcaseCatalog)}
-											</span>
-											<ChevronDown
-												class="h-3.5 w-3.5 shrink-0 text-ink-muted transition-transform {catalogMenuOpen ? 'rotate-180' : ''}"
-												aria-hidden="true"
+											<img
+												src={site.spec.hero.imageUrl || '/images/showcase/coffee-roastery.webp'}
+												alt={site.spec.business.name}
+												loading="lazy"
+												class="h-9 w-9 shrink-0 rounded-lg bg-tonal object-cover"
 											/>
+											<span class="min-w-0 flex-1">
+												<span class="block truncate text-[13px] leading-tight {active ? 'font-semibold text-ink' : 'font-medium'}">
+													{site.spec.business.name}
+												</span>
+												<span class="mt-0.5 block truncate text-[11px] leading-tight text-ink-muted">
+													{catalogStyleLabel(resolveCatalogStyle(site.spec.design))}
+												</span>
+											</span>
+											{#if active}
+												<span aria-hidden="true" class="h-1.5 w-1.5 shrink-0 rounded-full bg-accent"></span>
+											{/if}
 										</button>
+									{/each}
+								</div>
 
-										{#if catalogMenuOpen}
-											<div
-												role="menu"
-												aria-label="Pilih gaya katalog"
-												class="absolute inset-x-2 top-[calc(100%+6px)] z-50 rounded-2xl border border-line bg-surface p-2.5 shadow-[var(--shadow-lg)] sm:inset-x-auto sm:right-0 sm:top-[calc(100%+8px)] sm:w-[404px]"
-											>
-												<p class="px-1.5 pb-2 text-[11px] font-medium text-ink-muted">
-													Ubah gaya susunan katalog
-												</p>
-												<div class="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-													{#each CATALOG_STYLE_META as opt (opt.id)}
-														{@const active = effectiveShowcaseCatalog === opt.id}
-														<button
-															type="button"
-															role="menuitemradio"
-															aria-checked={active}
-															onclick={() => chooseCatalogStyle(opt.id)}
-															class="flex flex-col rounded-xl border p-2.5 text-left transition-colors {active
-																? 'border-accent bg-accent-tint/70 text-ink'
-																: 'border-transparent bg-canvas/70 text-ink hover:border-line hover:bg-tonal'}"
-														>
-															<span class="flex w-full items-center justify-between gap-1">
-																<span class="text-xs font-semibold leading-tight">{opt.shortLabel}</span>
-																{#if active}
-																	<Check class="h-3.5 w-3.5 shrink-0 text-accent-ink" aria-hidden="true" />
-																{/if}
-															</span>
-															<span class="mt-0.5 line-clamp-1 text-[11px] text-ink-muted">{opt.hint}</span>
-														</button>
-													{/each}
-												</div>
-											</div>
-										{/if}
-									</div>
+								<div class="mt-2 border-t border-line pt-2">
+									<a
+										href="/mulai?kategori={activeSite.spec.business.category}&layout={activeSite.spec.design.layoutId}&katalog={resolveCatalogStyle(activeSite.spec.design)}{activeSite.templateId ? `&desain=${activeSite.templateId}` : ''}"
+										class="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl bg-accent px-4 text-xs font-semibold text-white transition-colors hover:bg-accent-hover"
+									>
+										Pakai Gaya Ini
+										<ArrowRight class="h-3.5 w-3.5" aria-hidden="true" />
+									</a>
+								</div>
+							</aside>
+
+							<!-- Live preview card -->
+							<div class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface">
+								<div class="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-line bg-canvas/70 px-4">
+									<span class="min-w-0 truncate text-xs text-ink-muted">
+										lokaweb.id/s/{activeSite.slug}<span class="hidden sm:inline"> · {activeSite.spec.business.location.city}</span>
+									</span>
 
 									<a
 										href="/s/{activeSite.slug}"
@@ -831,85 +808,29 @@
 										<ExternalLink class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
 									</a>
 								</div>
-							</div>
 
-							<div class="relative z-0 isolate flex justify-center overflow-hidden rounded-b-2xl bg-tonal/45">
-								<div
-									bind:this={showcaseBodyEl}
-									class="h-[500px] w-full overflow-y-auto bg-white transition-[max-width] duration-300 ease-out sm:h-[560px] {viewport === 'mobile'
-										? 'max-w-[390px] border-x border-line shadow-[var(--shadow-sm)]'
-										: ''}"
-								>
-									<SiteRenderer
-										spec={activeSite.spec}
-										mode="showcase"
-										slug={activeSite.slug}
-										forcedCatalogStyle={previewCatalogOverride ?? undefined}
-									/>
+								<div class="flex flex-1 justify-center overflow-hidden bg-tonal/45">
+									<div
+										bind:this={showcaseBodyEl}
+										class="h-[500px] w-full overflow-y-auto bg-white transition-[max-width] duration-300 ease-out lg:h-[526px] {viewport === 'mobile'
+											? 'max-w-[390px] border-x border-line shadow-[var(--shadow-sm)]'
+											: ''}"
+									>
+										<SiteRenderer
+											spec={activeSite.spec}
+											mode="showcase"
+											slug={activeSite.slug}
+										/>
+									</div>
 								</div>
 							</div>
 						</div>
 
-						<!-- Bottom Visual Business Filmstrip Dock -->
-						<div class="mt-3 flex flex-col gap-2.5 lg:flex-row lg:items-center">
-							<div class="flex min-w-0 flex-1 items-center gap-1.5">
-								<button
-									type="button"
-									onclick={() => scrollSiteStrip(-260)}
-									aria-label="Geser daftar usaha ke kiri"
-									class="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-ink-secondary transition-colors hover:border-control hover:text-ink sm:inline-flex"
-								>
-									<ChevronLeft class="h-4 w-4" aria-hidden="true" />
-								</button>
-
-								<div
-									bind:this={siteStripEl}
-									class="landing-scroll-strip flex flex-1 items-center gap-1.5 overflow-x-auto py-0.5"
-								>
-									{#each distinctShowcaseSites as site, idx (site.id)}
-										{@const active = selectedIdx === idx}
-										<button
-											type="button"
-											onclick={() => selectSite(idx)}
-											aria-pressed={active}
-											class="flex shrink-0 items-center gap-2.5 rounded-2xl px-2.5 py-2 text-left transition-colors {active
-												? 'border border-line/90 bg-surface text-ink shadow-[var(--shadow-xs)]'
-												: 'border border-transparent text-ink-secondary hover:bg-surface/70 hover:text-ink'}"
-										>
-											<img
-												src={site.spec.hero.imageUrl || '/images/showcase/coffee-roastery.webp'}
-												alt={site.spec.business.name}
-												loading="lazy"
-												class="h-9 w-9 shrink-0 rounded-lg bg-tonal object-cover"
-											/>
-											<span class="whitespace-nowrap">
-												<span class="block text-xs {active ? 'font-semibold text-ink' : 'font-medium'}">
-													{site.spec.business.name}
-												</span>
-												<span class="block text-[11px] text-ink-muted">
-													{catalogStyleLabel(resolveCatalogStyle(site.spec.design))}
-												</span>
-											</span>
-											{#if active}
-												<span aria-hidden="true" class="ml-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent"></span>
-											{/if}
-										</button>
-									{/each}
-								</div>
-
-								<button
-									type="button"
-									onclick={() => scrollSiteStrip(260)}
-									aria-label="Geser daftar usaha ke kanan"
-									class="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-ink-secondary transition-colors hover:border-control hover:text-ink sm:inline-flex"
-								>
-									<ChevronRight class="h-4 w-4" aria-hidden="true" />
-								</button>
-							</div>
-
+						<!-- Mobile & tablet CTA below preview -->
+						<div class="mt-2.5 lg:hidden">
 							<a
-								href="/mulai?kategori={activeSite.spec.business.category}&layout={activeSite.spec.design.layoutId}&katalog={effectiveShowcaseCatalog}{activeSite.templateId ? `&desain=${activeSite.templateId}` : ''}"
-								class="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-1.5 rounded-xl bg-accent px-5 text-xs font-semibold text-white transition-colors hover:bg-accent-hover lg:w-auto"
+								href="/mulai?kategori={activeSite.spec.business.category}&layout={activeSite.spec.design.layoutId}&katalog={resolveCatalogStyle(activeSite.spec.design)}{activeSite.templateId ? `&desain=${activeSite.templateId}` : ''}"
+								class="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-accent px-5 text-xs font-semibold text-white transition-colors hover:bg-accent-hover"
 							>
 								Pakai Gaya Ini
 								<ArrowRight class="h-3.5 w-3.5" aria-hidden="true" />
