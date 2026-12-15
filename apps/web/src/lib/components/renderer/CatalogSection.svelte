@@ -1072,7 +1072,7 @@
 	{:else if effectiveCatalogStyle === 'atelier'}
 		<!-- 7. Studio Matted Atelier Exhibition Cards (Oaken Lab / Kurasu / SukkhaCitta inspired) -->
 		{@const isSharpMinimal = spec.design.layoutId === 'minimal'}
-		<div class="site-atelier-grid mt-6 {spec.design.layoutId === 'gallery' && filtered.length >= 3 ? 'site-atelier-stagger' : ''}">
+		<div class="site-atelier-grid mt-6">
 			{#each filtered as product (product.id)}
 				{@const pName = (isEn && product.nameEn) || product.name}
 				{@const pDesc = (isEn && product.descriptionEn) || product.description}
@@ -1081,7 +1081,7 @@
 				<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 				<article
 					onclick={(e) => handleCardClick(e, product)}
-					class="group/card relative flex flex-col border transition-shadow hover:shadow-[var(--shadow-sm)] {isSharpMinimal ? 'rounded-sm' : 'rounded-md'} {editable ? 'cursor-pointer hover:ring-2 hover:ring-accent/45' : ''}"
+					class="group/card relative flex h-full flex-col border transition-shadow hover:shadow-[var(--shadow-sm)] {isSharpMinimal ? 'rounded-sm' : 'rounded-md'} {editable ? 'cursor-pointer hover:ring-2 hover:ring-accent/45' : ''}"
 					style="border-color: var(--site-border); background: var(--site-surface);"
 				>
 					{#if pBadge}
@@ -1126,9 +1126,11 @@
 							{pName}
 						</button>
 						{#if pDesc}
-							<p class="mt-1.5 line-clamp-2 text-xs leading-relaxed" style="color: var(--site-ink-muted);">{pDesc}</p>
+							<p class="mt-1.5 mb-4 line-clamp-2 text-xs leading-relaxed" style="color: var(--site-ink-muted);">{pDesc}</p>
+						{:else}
+							<div class="mb-4"></div>
 						{/if}
-						<div class="mt-auto flex items-center justify-between gap-3 border-t pt-4" style="margin-top: 1rem; border-color: var(--site-border);">
+						<div class="mt-auto flex items-center justify-between gap-3 border-t pt-4" style="border-color: var(--site-border);">
 							<div>
 								<div class="flex flex-wrap items-baseline gap-1.5">
 									{#if hasStrike}

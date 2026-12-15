@@ -452,12 +452,6 @@ dialog::backdrop {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 1.125rem;
   }
-  .site-atelier-stagger {
-    padding-bottom: 1.5rem;
-  }
-  .site-atelier-stagger > :nth-child(3n + 2) {
-    transform: translateY(1.5rem);
-  }
   .site-hero-split {
     grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
     gap: 3rem;
