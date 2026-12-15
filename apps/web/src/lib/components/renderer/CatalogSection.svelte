@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { FileText, Plus, Search, ShoppingBag } from 'lucide-svelte';
+	import { FileText, Pencil, Plus, Search, ShoppingBag } from 'lucide-svelte';
 	import type { SiteProduct, SiteSpec } from '$lib/types/site';
 	import { formatRupiah } from '$lib/utils/format';
 	import ModalDialog from '$lib/components/ui/ModalDialog.svelte';
@@ -86,7 +86,29 @@
 		{#each filtered as product (product.id)}
 			{@const pName = (isEn && product.nameEn) || product.name}
 			{@const pDesc = (isEn && product.descriptionEn) || product.description}
-			<article class="flex flex-col overflow-hidden rounded-2xl border transition-shadow hover:shadow-[var(--shadow-sm)]" style="border-color: var(--site-border); background: var(--site-surface);">
+			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+			<article
+				onclick={(e) => {
+					if (!editable || !onselect) return;
+					if ((e.target as HTMLElement).closest('button,a,input,select,textarea')) return;
+					onselect(product.id);
+				}}
+				class="group/card relative flex flex-col overflow-hidden rounded-2xl border transition-shadow hover:shadow-[var(--shadow-sm)] {editable ? 'cursor-pointer hover:ring-2 hover:ring-accent/45' : ''}"
+				style="border-color: var(--site-border); background: var(--site-surface);"
+			>
+				{#if editable && onselect}
+					<button
+						type="button"
+						onclick={(e) => {
+							e.stopPropagation();
+							onselect(product.id);
+						}}
+						aria-label="Ubah {pName}"
+						class="absolute top-2.5 right-2.5 z-10 inline-flex items-center gap-1 rounded-full bg-[#1f2328]/90 px-2.5 py-1 text-[11px] font-semibold text-white opacity-95 shadow-sm transition-opacity hover:bg-[#2563eb] lg:opacity-0 lg:group-hover/card:opacity-100 lg:group-focus-within/card:opacity-100"
+					>
+						<Pencil class="h-3 w-3" aria-hidden="true" />Ubah
+					</button>
+				{/if}
 				{#if product.imageUrl}
 					<button type="button" onclick={() => openItem(product)} class="block w-full overflow-hidden text-left" aria-label={pName}>
 						<img src={product.imageUrl} alt={pName} loading="lazy" class="aspect-[3/2] w-full object-cover transition-transform duration-300 hover:scale-[1.02]" />
