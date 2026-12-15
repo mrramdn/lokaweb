@@ -99,10 +99,10 @@
 		<div class="flex aspect-[3/2] items-center justify-center rounded-xl border border-dashed border-control bg-tonal text-xs text-ink-muted">Belum ada foto</div>
 	{/if}
 
-	<div class="flex flex-wrap gap-2">
-		<label class="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl border border-control bg-surface px-3 text-xs font-medium text-ink hover:bg-tonal">
-			<Upload class="h-3.5 w-3.5" aria-hidden="true" />
-			{uploading ? 'Memproses...' : 'Unggah'}
+	<div class="grid grid-cols-2 gap-2">
+		<label class="inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-control bg-surface px-3 text-xs font-medium text-ink hover:bg-tonal">
+			<Upload class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+			<span class="truncate">{uploading ? 'Memproses...' : 'Unggah Foto'}</span>
 			<input type="file" accept="image/jpeg,image/png,image/webp" onchange={handleUpload} class="sr-only" />
 		</label>
 
@@ -112,9 +112,9 @@
 				showGallery = !showGallery;
 				showAi = false;
 			}}
-			class="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-line bg-tonal px-3 text-xs font-medium text-ink hover:border-control"
+			class="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-line bg-tonal px-3 text-xs font-medium text-ink hover:border-control"
 		>
-			<ImagePlus class="h-3.5 w-3.5" aria-hidden="true" />Galeri
+			<ImagePlus class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />Contoh Foto
 		</button>
 
 		<button
@@ -124,9 +124,9 @@
 				showAi = !showAi;
 				showGallery = false;
 			}}
-			class="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-accent/40 bg-accent-tint px-3 text-xs font-semibold text-accent-ink"
+			class="col-span-2 inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-accent/40 bg-accent-tint px-3 text-xs font-semibold text-accent-ink hover:border-accent"
 		>
-			<Sparkles class="h-3.5 w-3.5" aria-hidden="true" />Buat Foto dengan AI
+			<Sparkles class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />Buat Foto dengan AI
 		</button>
 	</div>
 
