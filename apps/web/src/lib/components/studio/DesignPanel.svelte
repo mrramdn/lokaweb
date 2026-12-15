@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Check, ChevronDown, ChevronUp, Globe } from 'lucide-svelte';
+	import LayoutWireframePreview from '$lib/components/ui/LayoutWireframePreview.svelte';
 	import {
 		CATALOG_STYLE_META,
 		MODE_LABELS,
@@ -105,88 +106,7 @@
 					class="overflow-hidden rounded-xl border p-2.5 text-left transition-colors {selected ? 'border-accent bg-accent-tint/50 ring-1 ring-accent' : 'border-line bg-surface hover:border-control'}"
 				>
 					<!-- Mini Wireframe Preview -->
-					<div class="mb-2 flex h-12 w-full flex-col justify-center gap-1 rounded-lg border border-line bg-canvas p-1.5">
-						{#if lay.id === 'culinary'}
-							<div class="h-5 w-full rounded bg-accent/25"></div>
-							<div class="grid grid-cols-2 gap-1">
-								<div class="h-2 rounded bg-ink/20"></div>
-								<div class="h-2 rounded bg-accent/50"></div>
-							</div>
-						{:else if lay.id === 'gallery'}
-							<div class="flex flex-1 items-center gap-1.5 rounded bg-ink/85 p-1">
-								<div class="flex flex-1 flex-col gap-1">
-									<div class="h-1.5 w-full rounded bg-surface/85"></div>
-									<div class="h-1 w-2/3 rounded bg-accent"></div>
-								</div>
-								<div class="h-7 w-7 rounded-sm bg-surface p-0.5">
-									<div class="h-full w-full bg-ink/25"></div>
-								</div>
-							</div>
-						{:else if lay.id === 'pantry'}
-							<div class="flex flex-1 flex-col gap-1">
-								<div class="flex h-5 w-full items-start justify-between rounded bg-accent/30 p-0.5">
-									<span class="h-1.5 w-5 rounded-full bg-accent"></span>
-									<span class="h-1.5 w-4 rounded-full bg-surface"></span>
-								</div>
-								<div class="h-2.5 w-3/4 rounded-full bg-accent/55"></div>
-							</div>
-						{:else if lay.id === 'minimal'}
-							<div class="relative flex flex-1 items-center rounded border border-ink/20 bg-ink/10 p-1">
-								<div class="h-6 w-2/3 rounded-sm border border-ink/25 bg-surface/95 p-0.5">
-									<div class="h-1 w-full bg-ink/35"></div>
-									<div class="mt-0.5 h-1 w-1/2 bg-accent/70"></div>
-								</div>
-							</div>
-						{:else if lay.id === 'boutique'}
-							<div class="mx-auto h-1.5 w-1/2 rounded bg-ink/25"></div>
-							<div class="h-3 w-full rounded bg-accent/25"></div>
-							<div class="grid grid-cols-2 gap-1">
-								<div class="h-3 rounded bg-ink/20"></div>
-								<div class="h-3 rounded bg-ink/20"></div>
-							</div>
-						{:else if lay.id === 'export'}
-							<div class="flex flex-1 gap-1 rounded bg-accent/20 p-1">
-								<div class="flex flex-1 flex-col justify-center gap-0.5">
-									<div class="h-1.5 w-full rounded bg-accent/70"></div>
-									<div class="h-1 w-2/3 rounded bg-ink/30"></div>
-								</div>
-								<div class="w-8 rounded bg-surface"></div>
-							</div>
-							<div class="grid grid-cols-4 gap-1">
-								<div class="h-1.5 rounded bg-ink/20"></div>
-								<div class="h-1.5 rounded bg-ink/20"></div>
-								<div class="h-1.5 rounded bg-ink/20"></div>
-								<div class="h-1.5 rounded bg-ink/20"></div>
-							</div>
-						{:else if lay.id === 'artisan'}
-							<div class="flex flex-1 items-center gap-1.5">
-								<div class="flex h-7 w-9 items-center justify-center rounded border border-accent/30 bg-surface p-0.5">
-									<div class="h-full w-full rounded-sm bg-accent/25"></div>
-								</div>
-								<div class="flex flex-1 flex-col gap-1">
-									<div class="h-1.5 w-full rounded bg-ink/25"></div>
-									<div class="h-1 w-4/5 rounded bg-ink/15"></div>
-								</div>
-							</div>
-						{:else if lay.id === 'service'}
-							<div class="flex flex-1 items-center gap-1.5">
-								<div class="flex flex-1 flex-col gap-1">
-									<div class="h-1.5 w-3/4 rounded bg-ink/25"></div>
-									<div class="h-1 w-full rounded bg-ink/15"></div>
-									<div class="h-1 w-full rounded bg-ink/15"></div>
-								</div>
-								<div class="h-7 w-8 rounded bg-accent/25"></div>
-							</div>
-						{:else}
-							<div class="flex flex-1 items-center gap-1.5">
-								<div class="flex flex-1 flex-col gap-1">
-									<div class="h-1.5 w-full rounded bg-ink/25"></div>
-									<div class="h-1.5 w-1/2 rounded bg-accent/60"></div>
-								</div>
-								<div class="h-7 w-9 rounded bg-accent/25"></div>
-							</div>
-						{/if}
-					</div>
+					<LayoutWireframePreview layoutId={lay.id} class="mb-2" />
 
 					<div class="flex items-start justify-between gap-1">
 						<div class="min-w-0">
@@ -279,7 +199,7 @@
 								<div class="flex items-center justify-center rounded-sm border border-ink/20 bg-surface p-0.5">
 									<div class="h-full w-full bg-accent/25"></div>
 								</div>
-								<div class="flex translate-y-0.5 items-center justify-center rounded-sm border border-ink/20 bg-surface p-0.5">
+								<div class="flex items-center justify-center rounded-sm border border-ink/20 bg-surface p-0.5">
 									<div class="h-full w-full bg-accent/25"></div>
 								</div>
 								<div class="flex items-center justify-center rounded-sm border border-ink/20 bg-surface p-0.5">

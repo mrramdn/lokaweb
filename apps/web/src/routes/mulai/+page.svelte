@@ -1,9 +1,12 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { ArrowLeft, ArrowRight, Check, Loader2 } from 'lucide-svelte';
+	import { ArrowLeft, ArrowRight, Check, Eye, Loader2, Monitor, Smartphone } from 'lucide-svelte';
+	import LayoutWireframePreview from '$lib/components/ui/LayoutWireframePreview.svelte';
 	import LokaIcon from '$lib/components/ui/LokaIcon.svelte';
+	import ModalDialog from '$lib/components/ui/ModalDialog.svelte';
 	import Navbar from '$lib/components/ui/Navbar.svelte';
+	import SiteRenderer from '$lib/components/renderer/SiteRenderer.svelte';
 	import { toastStore } from '$lib/stores/toast.svelte';
 	import {
 		CATEGORY_LABELS,
@@ -40,8 +43,33 @@
 	let layoutPinnedByUser = $state(false);
 	let errorMsg = $state('');
 	let generating = $state(false);
+	let previewPreset = $state<(typeof STYLE_PRESETS)[number] | null>(null);
+	let previewDevice = $state<'desktop' | 'mobile'>('desktop');
 
 	let initialized = $state(false);
+
+	const LAYOUT_DEFAULT_TEMPLATE: Record<LayoutId, string> = {
+		boutique: 'tpl-fashion',
+		gallery: 'tpl-parfum',
+		pantry: 'tpl-pantry',
+		minimal: 'tpl-keramik',
+		export: 'tpl-ekspor',
+		artisan: 'tpl-artisan',
+		culinary: 'tpl-kuliner',
+		service: 'tpl-jasa',
+		editorial: 'tpl-kopi'
+	};
+
+	function templateForLayout(lid: LayoutId): StarterTemplate | null {
+		const preferredId = LAYOUT_DEFAULT_TEMPLATE[lid];
+		return (
+			templates.find((t) => t.id === preferredId) ??
+			templates.find((t) => t.layoutId === lid) ??
+			null
+		);
+	}
+
+	let previewTemplate = $derived(previewPreset ? templateForLayout(previewPreset.layoutId) : null);
 
 	const STYLE_PRESETS: Array<{
 		layoutId: LayoutId;
@@ -477,29 +505,53 @@
 							<p class="text-sm font-medium text-ink">Gaya Tampilan &amp; Katalog Produk</p>
 							<p class="text-xs text-ink-muted">Agar tiap situs tampil unik sesuai usahamu. Masih bisa diganti kapan saja di Studio.</p>
 						</div>
-						<div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+						<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
 							{#each STYLE_PRESETS as preset (preset.layoutId)}
 								{@const active = layoutId === preset.layoutId && (catalogStyle === 'auto' || catalogStyle === preset.catalogStyle)}
-								<button
-									type="button"
-									onclick={() => {
-										layoutId = preset.layoutId;
-										catalogStyle = preset.catalogStyle;
-										layoutPinnedByUser = true;
-									}}
-									aria-pressed={active}
-									class="flex flex-col rounded-2xl border p-3 text-left transition-colors {active ? 'border-accent bg-accent-tint/50 ring-1 ring-accent' : 'border-line bg-canvas hover:border-control'}"
+								{@const sampleTpl = templateForLayout(preset.layoutId)}
+								<div
+									class="flex h-full flex-col overflow-hidden rounded-2xl border transition-colors {active ? 'border-accent bg-accent-tint/50 ring-1 ring-accent' : 'border-line bg-canvas hover:border-control'}"
 								>
-									<div class="flex items-center justify-between gap-2">
-										<p class="text-xs font-semibold text-ink">{preset.title}</p>
-										{#if active}
-											<span class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-accent text-white">
-												<Check class="h-2.5 w-2.5" aria-hidden="true" />
-											</span>
+									<button
+										type="button"
+										onclick={() => {
+											layoutId = preset.layoutId;
+											catalogStyle = preset.catalogStyle;
+											layoutPinnedByUser = true;
+										}}
+										aria-pressed={active}
+										class="flex flex-1 flex-col p-3 text-left"
+									>
+										<LayoutWireframePreview layoutId={preset.layoutId} showCatalog={true} class="mb-2.5" />
+										<div class="flex w-full items-center justify-between gap-2">
+											<p class="text-xs font-semibold text-ink">{preset.title}</p>
+											{#if active}
+												<span class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-accent text-white">
+													<Check class="h-2.5 w-2.5" aria-hidden="true" />
+												</span>
+											{/if}
+										</div>
+										<p class="mt-1 text-[11px] leading-relaxed text-ink-secondary">{preset.desc}</p>
+									</button>
+									<div class="flex items-center justify-between gap-2 border-t border-line/80 bg-surface/60 px-3 py-2">
+										<span class="truncate text-[10px] font-semibold uppercase tracking-wide text-ink-muted">
+											{catalogStyleLabel(preset.catalogStyle)}
+										</span>
+										{#if sampleTpl}
+											<button
+												type="button"
+												onclick={() => {
+													previewPreset = preset;
+													previewDevice = 'desktop';
+												}}
+												class="inline-flex min-h-[28px] shrink-0 items-center gap-1 rounded-lg border border-control bg-surface px-2.5 text-[11px] font-medium text-ink hover:bg-tonal"
+											>
+												<Eye class="h-3.5 w-3.5" aria-hidden="true" />
+												Pratinjau
+											</button>
 										{/if}
 									</div>
-									<p class="mt-1 text-[11px] leading-relaxed text-ink-secondary">{preset.desc}</p>
-								</button>
+								</div>
 							{/each}
 						</div>
 					</div>
@@ -542,3 +594,75 @@
 		{/if}
 	</main>
 </div>
+
+<ModalDialog
+	open={Boolean(previewPreset && previewTemplate)}
+	title={previewPreset ? `Pratinjau: ${previewPreset.title}` : ''}
+	subtitle={previewPreset?.desc ?? ''}
+	size="xl"
+	onclose={() => (previewPreset = null)}
+>
+	{#if previewPreset && previewTemplate}
+		<div class="space-y-4">
+			<div class="flex flex-wrap items-center justify-between gap-2">
+				<p class="text-xs text-ink-secondary">
+					Contoh interaktif memakai <strong>{previewTemplate.name}</strong>. Seluruh teks, harga, dan foto akan diganti sesuai usahamu.
+				</p>
+				<div class="inline-flex rounded-xl border border-line bg-tonal p-1">
+					<button
+						type="button"
+						onclick={() => (previewDevice = 'desktop')}
+						aria-pressed={previewDevice === 'desktop'}
+						class="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-3 text-xs font-medium {previewDevice === 'desktop' ? 'bg-surface text-ink shadow-[var(--shadow-xs)]' : 'text-ink-muted'}"
+					>
+						<Monitor class="h-3.5 w-3.5" aria-hidden="true" />Desktop
+					</button>
+					<button
+						type="button"
+						onclick={() => (previewDevice = 'mobile')}
+						aria-pressed={previewDevice === 'mobile'}
+						class="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-3 text-xs font-medium {previewDevice === 'mobile' ? 'bg-surface text-ink shadow-[var(--shadow-xs)]' : 'text-ink-muted'}"
+					>
+						<Smartphone class="h-3.5 w-3.5" aria-hidden="true" />Ponsel
+					</button>
+				</div>
+			</div>
+
+			<div class="flex justify-center rounded-2xl border border-line bg-tonal p-3">
+				<div class="w-full overflow-hidden rounded-xl border border-line bg-white transition-all {previewDevice === 'mobile' ? 'max-w-[390px]' : ''}">
+					<SiteRenderer
+						spec={previewTemplate.spec}
+						mode="showcase"
+						slug={previewTemplate.sampleSlug}
+						forcedCatalogStyle={previewPreset.catalogStyle}
+					/>
+				</div>
+			</div>
+		</div>
+	{/if}
+	{#snippet footer()}
+		<button
+			type="button"
+			onclick={() => (previewPreset = null)}
+			class="min-h-[44px] rounded-xl border border-control px-4 text-sm font-medium text-ink hover:bg-tonal"
+		>
+			Tutup
+		</button>
+		{#if previewPreset}
+			<button
+				type="button"
+				onclick={() => {
+					if (!previewPreset) return;
+					layoutId = previewPreset.layoutId;
+					catalogStyle = previewPreset.catalogStyle;
+					layoutPinnedByUser = true;
+					previewPreset = null;
+				}}
+				class="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-accent px-5 text-sm font-semibold text-white hover:bg-accent-hover"
+			>
+				<Check class="h-4 w-4" aria-hidden="true" />
+				Pilih Gaya Ini
+			</button>
+		{/if}
+	{/snippet}
+</ModalDialog>
