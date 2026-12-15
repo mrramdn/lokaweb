@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { ArrowDown, ArrowUp, EyeOff, Flag, Pencil, Plus, ShoppingBag } from 'lucide-svelte';
-	import { SECTION_LABELS, SITE_PALETTES, type SectionType, type SiteProduct, type SiteSpec } from '$lib/types/site';
+	import { SECTION_LABELS, SITE_PALETTES, type CatalogStyle, type SectionType, type SiteProduct, type SiteSpec } from '$lib/types/site';
 	import { formatRupiah } from '$lib/utils/format';
 
 	const PREVIEW_EDIT_LABELS: Record<SectionType, string> = {
@@ -35,6 +35,7 @@
 		mode: 'preview' | 'showcase' | 'live';
 		slug?: string | null;
 		forcedLang?: 'id' | 'en';
+		forcedCatalogStyle?: CatalogStyle;
 		selectedSection?: SectionType | null;
 		onselectsection?: (type: SectionType) => void;
 		onselectproduct?: (productId: string) => void;
@@ -49,6 +50,7 @@
 		mode,
 		slug = null,
 		forcedLang,
+		forcedCatalogStyle,
 		selectedSection = null,
 		onselectsection,
 		onselectproduct,
@@ -83,6 +85,13 @@
 	let totalItems = $derived(cart.reduce((a, b) => a + b.qty, 0));
 	let totalAmount = $derived(cart.reduce((a, b) => a + b.product.price * b.qty, 0));
 	let visibleSections = $derived(spec.sections.filter((s) => s.visible));
+	let centeredHeader = $derived(
+		spec.design.layoutId === 'boutique' ||
+			spec.design.layoutId === 'artisan' ||
+			spec.design.layoutId === 'gallery' ||
+			spec.design.layoutId === 'minimal'
+	);
+	let richFooter = $derived(spec.design.layoutId === 'artisan' || spec.design.layoutId === 'export');
 
 	function addToCart(product: SiteProduct) {
 		const idx = cart.findIndex((i) => i.product.id === product.id);
@@ -115,36 +124,69 @@
 
 <div style={styleVars} class="site-canvas site-preview-frame relative min-h-[420px]">
 	<header class="sticky top-0 z-30 border-b backdrop-blur-sm" style="background: color-mix(in srgb, var(--site-bg) 95%, transparent); border-color: var(--site-border);">
-		<div class="site-pad-x mx-auto flex h-16 max-w-6xl items-center justify-between gap-4">
-			<span class="site-heading-font truncate text-lg font-semibold" style="color: var(--site-ink);">{spec.business.name}</span>
+		{#if centeredHeader}
+			<div class="site-pad-x site-header-centered mx-auto flex h-16 max-w-6xl items-center justify-between gap-4">
+				<nav class="site-nav-links items-center gap-5 text-xs font-semibold uppercase tracking-wider" style="color: var(--site-ink-muted);">
+					<button type="button" onclick={() => scrollTo('katalog')}>{isEn ? 'Catalog' : 'Katalog'}</button>
+					<button type="button" onclick={() => scrollTo('tentang')}>{isEn ? 'Story' : 'Cerita'}</button>
+					{#if spec.sections.some((s) => s.type === 'rfq' && s.visible)}
+						<button type="button" onclick={() => scrollTo('rfq')}>{isEn ? 'RFQ' : 'Penawaran'}</button>
+					{/if}
+					<button type="button" onclick={() => scrollTo('kontak')}>{isEn ? 'Contact' : 'Kontak'}</button>
+				</nav>
 
-			<nav class="site-nav-links items-center gap-5 text-sm font-medium" style="color: var(--site-ink-muted);">
-				<button type="button" onclick={() => scrollTo('katalog')}>{isEn ? 'Catalog' : 'Katalog'}</button>
-				<button type="button" onclick={() => scrollTo('tentang')}>{isEn ? 'Story' : 'Tentang'}</button>
-				{#if spec.sections.some((s) => s.type === 'rfq' && s.visible)}
-					<button type="button" onclick={() => scrollTo('rfq')}>{isEn ? 'RFQ' : 'Penawaran'}</button>
-				{/if}
-				<button type="button" onclick={() => scrollTo('kontak')}>{isEn ? 'Contact' : 'Kontak'}</button>
-			</nav>
+				<span class="site-heading-font truncate text-center text-lg font-semibold tracking-wide" style="color: var(--site-ink);">{spec.business.name}</span>
 
-			<div class="flex shrink-0 items-center gap-2">
-				{#if spec.business.bilingual && !forcedLang}
-					<div class="inline-flex rounded-lg border p-0.5 text-xs font-semibold" style="border-color: var(--site-border); background: var(--site-surface);">
-						<button type="button" onclick={() => (internalLang = 'id')} class="rounded-md px-2 py-1" style={lang === 'id' ? 'background: var(--site-primary); color: var(--site-primary-ink);' : 'color: var(--site-ink-muted);'}>ID</button>
-						<button type="button" onclick={() => (internalLang = 'en')} class="rounded-md px-2 py-1" style={lang === 'en' ? 'background: var(--site-primary); color: var(--site-primary-ink);' : 'color: var(--site-ink-muted);'}>EN</button>
-					</div>
-				{/if}
-				<button
-					type="button"
-					onclick={() => (cartOpen = true)}
-					class="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold"
-					style={totalItems > 0 ? 'background: var(--site-primary); color: var(--site-primary-ink); border-color: var(--site-primary);' : 'background: var(--site-surface); color: var(--site-ink); border-color: var(--site-border);'}
-				>
-					<ShoppingBag class="h-3.5 w-3.5" aria-hidden="true" />
-					<span class="tabular-nums">{totalItems}</span>
-				</button>
+				<div class="flex shrink-0 items-center justify-end gap-2">
+					{#if spec.business.bilingual && !forcedLang}
+						<div class="inline-flex rounded-lg border p-0.5 text-xs font-semibold" style="border-color: var(--site-border); background: var(--site-surface);">
+							<button type="button" onclick={() => (internalLang = 'id')} class="rounded-md px-2 py-1" style={lang === 'id' ? 'background: var(--site-primary); color: var(--site-primary-ink);' : 'color: var(--site-ink-muted);'}>ID</button>
+							<button type="button" onclick={() => (internalLang = 'en')} class="rounded-md px-2 py-1" style={lang === 'en' ? 'background: var(--site-primary); color: var(--site-primary-ink);' : 'color: var(--site-ink-muted);'}>EN</button>
+						</div>
+					{/if}
+					<button
+						type="button"
+						onclick={() => (cartOpen = true)}
+						class="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3 text-xs font-semibold"
+						style={totalItems > 0 ? 'background: var(--site-primary); color: var(--site-primary-ink); border-color: var(--site-primary);' : 'background: var(--site-surface); color: var(--site-ink); border-color: var(--site-border);'}
+					>
+						<ShoppingBag class="h-3.5 w-3.5" aria-hidden="true" />
+						<span class="tabular-nums">{totalItems}</span>
+					</button>
+				</div>
 			</div>
-		</div>
+		{:else}
+			<div class="site-pad-x mx-auto flex h-16 max-w-6xl items-center justify-between gap-4">
+				<span class="site-heading-font truncate text-lg font-semibold" style="color: var(--site-ink);">{spec.business.name}</span>
+
+				<nav class="site-nav-links items-center gap-5 text-sm font-medium" style="color: var(--site-ink-muted);">
+					<button type="button" onclick={() => scrollTo('katalog')}>{isEn ? 'Catalog' : 'Katalog'}</button>
+					<button type="button" onclick={() => scrollTo('tentang')}>{isEn ? 'Story' : 'Tentang'}</button>
+					{#if spec.sections.some((s) => s.type === 'rfq' && s.visible)}
+						<button type="button" onclick={() => scrollTo('rfq')}>{isEn ? 'RFQ' : 'Penawaran'}</button>
+					{/if}
+					<button type="button" onclick={() => scrollTo('kontak')}>{isEn ? 'Contact' : 'Kontak'}</button>
+				</nav>
+
+				<div class="flex shrink-0 items-center gap-2">
+					{#if spec.business.bilingual && !forcedLang}
+						<div class="inline-flex rounded-lg border p-0.5 text-xs font-semibold" style="border-color: var(--site-border); background: var(--site-surface);">
+							<button type="button" onclick={() => (internalLang = 'id')} class="rounded-md px-2 py-1" style={lang === 'id' ? 'background: var(--site-primary); color: var(--site-primary-ink);' : 'color: var(--site-ink-muted);'}>ID</button>
+							<button type="button" onclick={() => (internalLang = 'en')} class="rounded-md px-2 py-1" style={lang === 'en' ? 'background: var(--site-primary); color: var(--site-primary-ink);' : 'color: var(--site-ink-muted);'}>EN</button>
+						</div>
+					{/if}
+					<button
+						type="button"
+						onclick={() => (cartOpen = true)}
+						class="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold"
+						style={totalItems > 0 ? 'background: var(--site-primary); color: var(--site-primary-ink); border-color: var(--site-primary);' : 'background: var(--site-surface); color: var(--site-ink); border-color: var(--site-border);'}
+					>
+						<ShoppingBag class="h-3.5 w-3.5" aria-hidden="true" />
+						<span class="tabular-nums">{totalItems}</span>
+					</button>
+				</div>
+			</div>
+		{/if}
 	</header>
 
 	<main>
@@ -250,7 +292,7 @@
 					{:else if section.type === 'hero'}
 						<HeroSection {spec} {lang} onprimary={() => scrollTo(spec.business.mode === 'export_b2b' ? 'rfq' : 'katalog')} onsecondary={() => scrollTo(spec.business.mode === 'export_b2b' ? 'katalog' : 'kontak')} />
 					{:else if section.type === 'catalog'}
-						<CatalogSection {spec} {lang} editable={true} onadd={addToCart} onrfq={handleRfq} onselect={onselectproduct} />
+						<CatalogSection {spec} {lang} {forcedCatalogStyle} editable={true} onadd={addToCart} onrfq={handleRfq} onselect={onselectproduct} />
 					{:else}
 						<ContentSections type={section.type} {spec} {lang} {mode} {slug} preselectedProduct={rfqProduct} {ontrackwa} />
 					{/if}
@@ -258,20 +300,32 @@
 			{:else if section.type === 'hero'}
 				<HeroSection {spec} {lang} onprimary={() => scrollTo(spec.business.mode === 'export_b2b' ? 'rfq' : 'katalog')} onsecondary={() => scrollTo(spec.business.mode === 'export_b2b' ? 'katalog' : 'kontak')} />
 			{:else if section.type === 'catalog'}
-				<CatalogSection {spec} {lang} editable={false} onadd={addToCart} onrfq={handleRfq} />
+				<CatalogSection {spec} {lang} {forcedCatalogStyle} editable={false} onadd={addToCart} onrfq={handleRfq} />
 			{:else}
 				<ContentSections type={section.type} {spec} {lang} {mode} {slug} preselectedProduct={rfqProduct} {ontrackwa} />
 			{/if}
 		{/each}
 	</main>
 
-	<footer class="site-pad-x mx-auto max-w-6xl border-t py-8 text-xs" style="border-color: var(--site-border); color: var(--site-ink-muted);">
-		<div class="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
+	<footer
+		class="site-pad-x border-t py-8 text-xs"
+		style={richFooter
+			? 'background: var(--site-primary); color: color-mix(in srgb, var(--site-primary-ink) 82%, transparent); border-color: transparent;'
+			: 'border-color: var(--site-border); color: var(--site-ink-muted);'}
+	>
+		<div class="mx-auto flex max-w-6xl flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
 			<div>
-				<p class="font-semibold" style="color: var(--site-ink);">&copy; 2026 {spec.business.name}</p>
+				<p class="font-semibold" style="color: {richFooter ? 'var(--site-primary-ink)' : 'var(--site-ink)'};">&copy; 2026 {spec.business.name}</p>
 				<p class="mt-1">{isEn ? `Structured with LokaWeb, reviewed by owner. Updated ${spec.meta.updatedAt}.` : `Disusun dengan bantuan LokaWeb, diperiksa pemilik. Diperbarui ${spec.meta.updatedAt}.`}</p>
 			</div>
-			<button type="button" onclick={() => (reportOpen = true)} class="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 font-medium" style="border-color: var(--site-border); color: var(--site-ink-muted);">
+			<button
+				type="button"
+				onclick={() => (reportOpen = true)}
+				class="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 font-medium"
+				style={richFooter
+					? 'border-color: color-mix(in srgb, var(--site-primary-ink) 35%, transparent); color: var(--site-primary-ink);'
+					: 'border-color: var(--site-border); color: var(--site-ink-muted);'}
+			>
 				<Flag class="h-3.5 w-3.5" aria-hidden="true" />{isEn ? 'Report site' : 'Laporkan situs'}
 			</button>
 		</div>

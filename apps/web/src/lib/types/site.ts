@@ -13,14 +13,38 @@ export type Timezone = 'WIB' | 'WITA' | 'WIT';
 export type PaymentMethod = 'tunai' | 'transfer' | 'qris';
 export type FulfillmentMethod = 'ambil' | 'antar' | 'cod' | 'kirim' | 'ekspor';
 export type BadgeType = 'halal' | 'pirt' | 'bpom' | 'nib' | 'iso';
-export type LayoutId = 'editorial' | 'export' | 'culinary' | 'artisan' | 'service' | 'boutique';
+export type ProductBadge = '' | 'diskon' | 'terlaris' | 'baru' | 'terbatas' | 'rekomendasi';
+export type LayoutId =
+	| 'editorial'
+	| 'export'
+	| 'culinary'
+	| 'artisan'
+	| 'service'
+	| 'boutique'
+	| 'gallery'
+	| 'pantry'
+	| 'minimal';
+export type CatalogStyle =
+	| 'auto'
+	| 'grid'
+	| 'lookbook'
+	| 'spotlight'
+	| 'carousel'
+	| 'menu'
+	| 'list'
+	| 'atelier'
+	| 'hud';
+export type ResolvedCatalogStyle = Exclude<CatalogStyle, 'auto'>;
 export type PaletteId =
 	| 'cobalt-clean'
 	| 'warm-terracotta'
 	| 'forest-craft'
 	| 'navy-export'
 	| 'espresso-gold'
-	| 'slate-modern';
+	| 'slate-modern'
+	| 'noir-gallery'
+	| 'olive-pantry'
+	| 'kyoto-sand';
 export type FontPairing = 'editorial' | 'modern' | 'warm';
 export type SectionType =
 	| 'hero'
@@ -58,7 +82,9 @@ export interface SiteProduct {
 	name: string;
 	nameEn: string;
 	price: number;
+	originalPrice?: number;
 	priceNote: string;
+	badge?: ProductBadge;
 	unit: string;
 	moq: string;
 	hsCode: string;
@@ -145,6 +171,7 @@ export interface SiteSpec {
 		layoutId: LayoutId;
 		paletteId: PaletteId;
 		fontPairing: FontPairing;
+		catalogStyle?: CatalogStyle;
 	};
 	sections: SiteSection[];
 	meta: {
@@ -237,13 +264,95 @@ export const MODE_LABELS: Record<BusinessMode, string> = {
 };
 
 export const LAYOUT_LABELS: Record<LayoutId, string> = {
-	editorial: 'Editorial Modern',
-	export: 'Korporat Ekspor B2B',
-	culinary: 'Kuliner Hangat',
-	artisan: 'Kriya & Cerita Asal',
-	service: 'Studio Jasa Bersih',
-	boutique: 'Lookbook Butik'
+	editorial: 'Editorial Bento',
+	export: 'Etalase Ekspor B2B',
+	culinary: 'Kuliner & Menu Ringkas',
+	artisan: 'Galeri Kriya & Geser',
+	service: 'Studio Jasa & Tarif',
+	boutique: 'Lookbook Butik 2 Kolom',
+	gallery: 'Galeri Gelap Atelier',
+	pantry: 'Pantry & Kemasan Cerah',
+	minimal: 'Minimalis Shoji 1px'
 };
+
+export const LAYOUT_DEFAULT_CATALOG: Record<LayoutId, ResolvedCatalogStyle> = {
+	boutique: 'lookbook',
+	export: 'spotlight',
+	artisan: 'carousel',
+	culinary: 'menu',
+	service: 'list',
+	editorial: 'grid',
+	gallery: 'atelier',
+	pantry: 'hud',
+	minimal: 'atelier'
+};
+
+export function resolveCatalogStyle(design: SiteSpec['design']): ResolvedCatalogStyle {
+	if (design.catalogStyle && design.catalogStyle !== 'auto') {
+		return design.catalogStyle;
+	}
+	return LAYOUT_DEFAULT_CATALOG[design.layoutId] ?? 'grid';
+}
+
+export const CATALOG_STYLE_META: Array<{
+	id: ResolvedCatalogStyle;
+	name: string;
+	shortLabel: string;
+	hint: string;
+}> = [
+	{
+		id: 'lookbook',
+		name: 'Lookbook 2 Kolom',
+		shortLabel: 'Lookbook 2 Kolom',
+		hint: 'Foto tegak 2 kolom bahkan di HP'
+	},
+	{
+		id: 'spotlight',
+		name: 'Tab & Spek 3D',
+		shortLabel: 'Tab & Spek',
+		hint: 'Pilih tab foto, tampil besar + tabel spek'
+	},
+	{
+		id: 'carousel',
+		name: 'Galeri Geser',
+		shortLabel: 'Galeri Geser',
+		hint: 'Geser ke samping tanpa scroll panjang'
+	},
+	{
+		id: 'menu',
+		name: 'Menu Ringkas',
+		shortLabel: 'Menu Ringkas',
+		hint: 'Baris menu cepat untuk kuliner & kue'
+	},
+	{
+		id: 'list',
+		name: 'Tabel Tarif',
+		shortLabel: 'Tabel Tarif',
+		hint: 'Daftar layanan lengkap durasi & harga'
+	},
+	{
+		id: 'atelier',
+		name: 'Galeri Atelier',
+		shortLabel: 'Galeri Atelier',
+		hint: 'Bingkai studio lapang bergaya pameran'
+	},
+	{
+		id: 'hud',
+		name: 'Kartu Kemasan (HUD)',
+		shortLabel: 'Kemasan HUD',
+		hint: 'Tag kategori & harga di atas foto produk'
+	},
+	{
+		id: 'grid',
+		name: 'Kartu Bento',
+		shortLabel: 'Kartu Bento',
+		hint: '1 produk unggulan besar + kartu rapi'
+	}
+];
+
+export function catalogStyleLabel(style: ResolvedCatalogStyle): string {
+	return CATALOG_STYLE_META.find((s) => s.id === style)?.shortLabel ?? 'Kartu Bento';
+}
 
 export const SECTION_LABELS: Record<SectionType, string> = {
 	hero: 'Header Utama',
@@ -370,6 +479,48 @@ export const SITE_PALETTES = [
 		primaryInk: '#ffffff',
 		accent: '#0f766e',
 		border: '#e4e4e7'
+	},
+	{
+		id: 'noir-gallery' as PaletteId,
+		name: 'Galeri Gelap (Noir)',
+		desc: 'Obsidian tenang dengan aksen oker hangat untuk parfum & seni.',
+		bg: '#111315',
+		surface: '#191c20',
+		surfaceAlt: '#22262c',
+		ink: '#f5f5f4',
+		inkMuted: '#a1a1aa',
+		primary: '#d4a373',
+		primaryInk: '#111315',
+		accent: '#d4a373',
+		border: '#2b3038'
+	},
+	{
+		id: 'olive-pantry' as PaletteId,
+		name: 'Pantry Zaitun & Krem',
+		desc: 'Krem hangat bersahabat dengan aksen hijau zaitun segar.',
+		bg: '#f7ece0',
+		surface: '#fff8f1',
+		surfaceAlt: '#efe0cf',
+		ink: '#2b3622',
+		inkMuted: '#59654e',
+		primary: '#466323',
+		primaryInk: '#ffffff',
+		accent: '#c25e00',
+		border: '#dfcbb4'
+	},
+	{
+		id: 'kyoto-sand' as PaletteId,
+		name: 'Kertas Pasir Kyoto',
+		desc: 'Putih bersih tenang dengan batu abu tipis dan arang lembut.',
+		bg: '#ffffff',
+		surface: '#f5f5f4',
+		surfaceAlt: '#eceeef',
+		ink: '#231f1d',
+		inkMuted: '#64615d',
+		primary: '#45403c',
+		primaryInk: '#ffffff',
+		accent: '#78716c',
+		border: '#e4e2df'
 	}
 ];
 
@@ -381,5 +532,60 @@ export const SHOWCASE_GALLERY_IMAGES = [
 	{ url: '/images/showcase/shoe-care.webp', label: 'Jasa & Studio' },
 	{ url: '/images/showcase/spices-export.webp', label: 'Rempah Ekspor' },
 	{ url: '/images/showcase/bakery-product.webp', label: 'Roti & Bakery' },
-	{ url: '/images/showcase/craft-export.webp', label: 'Furnitur & Rotan' }
+	{ url: '/images/showcase/craft-export.webp', label: 'Furnitur & Rotan' },
+	{ url: '/images/showcase/fashion-jacket-brown.webp', label: 'Jaket Suede Studio' },
+	{ url: '/images/showcase/fashion-quarterzip.webp', label: 'Streetwear Lookbook' },
+	{ url: '/images/showcase/parfum-hero.webp', label: 'Parfum Botani Gelap' },
+	{ url: '/images/showcase/pantry-hero.webp', label: 'Bumbu & Pantry' },
+	{ url: '/images/showcase/ceramics-hero.webp', label: 'Keramik & Seduh' }
 ];
+
+export const PRODUCT_BADGE_META: Record<
+	Exclude<ProductBadge, ''>,
+	{ label: string; labelEn: string; bg: string; fg: string }
+> = {
+	diskon: { label: 'Diskon', labelEn: 'Sale', bg: '#dc2626', fg: '#ffffff' },
+	terlaris: { label: 'Paling Laris', labelEn: 'Best Seller', bg: '#b45309', fg: '#ffffff' },
+	baru: { label: 'Baru', labelEn: 'New', bg: '#0369a1', fg: '#ffffff' },
+	terbatas: { label: 'Stok Terbatas', labelEn: 'Limited', bg: '#6d28d9', fg: '#ffffff' },
+	rekomendasi: { label: 'Rekomendasi', labelEn: 'Featured', bg: '#15803d', fg: '#ffffff' }
+};
+
+export function productDiscountPercent(p: SiteProduct): number {
+	const orig = Number(p.originalPrice ?? 0);
+	if (p.price > 0 && orig > p.price) {
+		return Math.max(1, Math.round(((orig - p.price) * 100) / orig));
+	}
+	return 0;
+}
+
+export function isProductDiscounted(p: SiteProduct): boolean {
+	return p.badge === 'diskon' || productDiscountPercent(p) > 0;
+}
+
+export function isProductBestseller(p: SiteProduct): boolean {
+	return p.badge === 'terlaris';
+}
+
+export function productBadgeDisplay(
+	p: SiteProduct,
+	lang: 'id' | 'en' = 'id'
+): { text: string; bg: string; fg: string } | null {
+	const pct = productDiscountPercent(p);
+	if (pct > 0) {
+		return {
+			text: lang === 'en' ? `${pct}% OFF` : `Diskon ${pct}%`,
+			bg: PRODUCT_BADGE_META.diskon.bg,
+			fg: PRODUCT_BADGE_META.diskon.fg
+		};
+	}
+	const badge = (p.badge ?? '') as ProductBadge;
+	if (!badge) return null;
+	const meta = PRODUCT_BADGE_META[badge];
+	if (!meta) return null;
+	return {
+		text: lang === 'en' ? meta.labelEn : meta.label,
+		bg: meta.bg,
+		fg: meta.fg
+	};
+}

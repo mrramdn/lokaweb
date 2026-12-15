@@ -132,7 +132,7 @@ export function detectHintFromStory(story: string): { category: string; city: st
 	else if (/kue|bakery|roti|bolu|barongko|jajanan|snack/.test(s)) category = 'kue';
 	else if (/warung|rumah makan|rendang|nasi|bakso|soto|katering|kuliner/.test(s)) category = 'kuliner';
 	else if (/tenun|batik|kerajinan|rotan|furnitur|kriya/.test(s)) category = 'kerajinan';
-	else if (/fashion|baju|hijab|butik/.test(s)) category = 'fashion';
+	else if (/fashion|baju|hijab|butik|jaket|celana|kaos|pakaian|streetwear/.test(s)) category = 'fashion';
 	else if (/jasa|laundry|cuci sepatu|bengkel|salon|studio/.test(s)) category = 'jasa';
 
 	const map: Array<[string, string, string, Timezone]> = [
@@ -156,4 +156,20 @@ export function detectHintFromStory(story: string): { category: string; city: st
 		if (s.includes(key)) return { category, city, province, timezone };
 	}
 	return { category, city: '', province: '', timezone: 'WIB' };
+}
+
+export function stageTiltTransform(e: PointerEvent, maxDeg = 5): string {
+	if (e.pointerType !== 'mouse') return '';
+	if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+		return '';
+	}
+	const el = e.currentTarget as HTMLElement | null;
+	if (!el) return '';
+	const rect = el.getBoundingClientRect();
+	if (!rect.width || !rect.height) return '';
+	const px = (e.clientX - rect.left) / rect.width - 0.5;
+	const py = (e.clientY - rect.top) / rect.height - 0.5;
+	const rx = (-py * maxDeg * 2).toFixed(2);
+	const ry = (px * maxDeg * 2).toFixed(2);
+	return `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg) scale(1.015)`;
 }
