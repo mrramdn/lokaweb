@@ -29,7 +29,7 @@
 	});
 
 	function handleBackdropClick(e: MouseEvent) {
-		if (!dialogEl) return;
+		if (!dialogEl || e.target !== dialogEl) return;
 		const r = dialogEl.getBoundingClientRect();
 		const outside = e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
 		if (outside) dialogEl.close();
@@ -45,32 +45,35 @@
 		if (dialogEl) dialogEl.returnValue = '';
 		onclose();
 	}}
-	class="w-[calc(100vw-24px)] {sizeMap[size]} rounded-2xl border border-line bg-surface p-0 text-ink shadow-[var(--shadow-lg)] open:flex open:flex-col"
+	class="w-[calc(100vw-24px)] sm:w-[calc(100vw-32px)] {sizeMap[size]} overflow-hidden rounded-2xl border border-line bg-surface p-0 text-ink shadow-[var(--shadow-lg)]"
 >
-	<header class="flex shrink-0 items-start justify-between gap-4 border-b border-line px-5 py-4 sm:px-6">
-		<div class="min-w-0">
-			<h2 id={titleId} class="text-lg font-semibold leading-snug text-ink">{title}</h2>
-			{#if subtitle}
-				<p class="mt-1 text-sm text-ink-secondary">{subtitle}</p>
-			{/if}
+	<!-- Pure block scroll container avoids iOS Safari flex-1 height collapse inside height:auto <dialog> -->
+	<div class="max-h-[calc(100dvh-28px)] overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]">
+		<header class="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-line bg-surface px-4 py-3.5 sm:gap-4 sm:px-6 sm:py-4">
+			<div class="min-w-0">
+				<h2 id={titleId} class="text-base font-semibold leading-snug text-ink sm:text-lg">{title}</h2>
+				{#if subtitle}
+					<p class="mt-0.5 text-xs text-ink-secondary sm:mt-1 sm:text-sm">{subtitle}</p>
+				{/if}
+			</div>
+			<button
+				type="button"
+				onclick={() => dialogEl?.close()}
+				aria-label="Tutup dialog"
+				class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-ink-secondary transition-colors hover:bg-tonal hover:text-ink"
+			>
+				<X class="h-5 w-5" aria-hidden="true" />
+			</button>
+		</header>
+
+		<div class="px-4 py-4 sm:px-6 sm:py-5">
+			{@render children()}
 		</div>
-		<button
-			type="button"
-			onclick={() => dialogEl?.close()}
-			aria-label="Tutup dialog"
-			class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-ink-secondary transition-colors hover:bg-tonal hover:text-ink"
-		>
-			<X class="h-5 w-5" aria-hidden="true" />
-		</button>
-	</header>
 
-	<div class="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">
-		{@render children()}
+		{#if footer}
+			<footer class="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2.5 border-t border-line bg-surface px-4 py-3.5 sm:gap-3 sm:px-6 sm:py-4">
+				{@render footer()}
+			</footer>
+		{/if}
 	</div>
-
-	{#if footer}
-		<footer class="flex shrink-0 flex-wrap items-center justify-end gap-3 border-t border-line bg-surface px-5 py-4 sm:px-6">
-			{@render footer()}
-		</footer>
-	{/if}
 </dialog>

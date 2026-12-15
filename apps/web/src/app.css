@@ -131,7 +131,10 @@ dialog:modal {
   bottom: auto;
   margin: 0;
   translate: -50% -50%;
-  max-height: calc(100dvh - 32px);
+  max-height: calc(100vh - 28px);
+  max-height: calc(100dvh - 28px);
+  overflow: hidden;
+  box-sizing: border-box;
   overscroll-behavior: contain;
 }
 
