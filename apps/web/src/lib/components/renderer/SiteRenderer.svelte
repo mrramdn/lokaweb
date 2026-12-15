@@ -1,7 +1,19 @@
 <script lang="ts">
-	import { Flag, ShoppingBag } from 'lucide-svelte';
-	import { SECTION_LABELS, SITE_PALETTES, type SectionType, type SiteProduct, type SiteSpec } from '$lib/types/site';
+	import { Flag, Pencil, ShoppingBag } from 'lucide-svelte';
+	import { SITE_PALETTES, type SectionType, type SiteProduct, type SiteSpec } from '$lib/types/site';
 	import { formatRupiah } from '$lib/utils/format';
+
+	const PREVIEW_EDIT_LABELS: Record<SectionType, string> = {
+		hero: 'Ganti Judul & Foto',
+		catalog: 'Atur Produk & Harga',
+		about: 'Ubah Cerita Usaha',
+		contact: 'Ubah Jam & WhatsApp',
+		highlights: 'Ubah Keunggulan',
+		testimonials: 'Ubah Ulasan',
+		faq: 'Ubah Tanya Jawab',
+		trust: 'Ubah Nomor Izin',
+		rfq: 'Ubah Info Ekspor'
+	};
 	import HeroSection from './HeroSection.svelte';
 	import CatalogSection from './CatalogSection.svelte';
 	import ContentSections from './ContentSections.svelte';
@@ -128,7 +140,7 @@
 						if ((e.target as HTMLElement).closest('button,a,input,select,textarea,summary')) return;
 						onselectsection?.(section.type);
 					}}
-					class="group relative cursor-pointer transition-all {isSelected ? 'ring-2 ring-inset ring-[#2563eb]' : 'hover:ring-1 hover:ring-inset hover:ring-[#2563eb]/50'}"
+					class="group relative cursor-pointer transition-all {isSelected ? 'ring-2 ring-inset ring-accent/70' : 'hover:ring-1 hover:ring-inset hover:ring-accent/35'}"
 				>
 					<button
 						type="button"
@@ -136,9 +148,9 @@
 							e.stopPropagation();
 							onselectsection?.(section.type);
 						}}
-						class="absolute top-2 right-2 z-20 rounded-md px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm transition-opacity {isSelected ? 'bg-[#2563eb] opacity-100' : 'bg-[#1f2328] opacity-0 group-hover:opacity-100'}"
+						class="absolute top-2.5 right-2.5 z-20 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold text-white shadow-sm transition-opacity {isSelected ? 'bg-[#2563eb] opacity-100' : 'bg-[#1f2328]/90 opacity-0 group-hover:opacity-100'}"
 					>
-						Ubah: {SECTION_LABELS[section.type]}
+						<Pencil class="h-3 w-3" aria-hidden="true" />{PREVIEW_EDIT_LABELS[section.type]}
 					</button>
 					{#if section.type === 'hero'}
 						<HeroSection {spec} {lang} onprimary={() => scrollTo(spec.business.mode === 'export_b2b' ? 'rfq' : 'katalog')} onsecondary={() => scrollTo(spec.business.mode === 'export_b2b' ? 'katalog' : 'kontak')} />
