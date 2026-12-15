@@ -5,6 +5,7 @@ use serde_json::json;
 use sqlx::postgres::PgPoolOptions;
 use sqlx::{PgPool, Row};
 
+use crate::models::site_spec::SiteSpec;
 use crate::services::auth::hash_password;
 use crate::services::presets::demo_site_seeds;
 
@@ -49,52 +50,102 @@ async fn seed_database(pool: &PgPool) -> Result<(), sqlx::Error> {
     }
 
     for demo in demo_site_seeds() {
-        let existing = sqlx::query("SELECT id FROM sites WHERE slug = $1 LIMIT 1")
-            .bind(demo.slug)
-            .fetch_optional(pool)
-            .await?;
+        let existing = sqlx::query(
+            "SELECT id, is_demo, (created_at = updated_at) AS untouched, spec_json FROM sites WHERE slug = $1 LIMIT 1",
+        )
+        .bind(demo.slug)
+        .fetch_optional(pool)
+        .await?;
 
-        if existing.is_none() {
-            let site_id = format!("demo-{}", demo.slug);
-            let owner_id = if demo.owner_email == Some("demo@lokaweb.id") {
-                Some(demo_user_id)
-            } else {
-                None
-            };
-            let spec_val = serde_json::to_value(&demo.spec).unwrap_or_else(|_| json!({}));
+        match existing {
+            None => {
+                let site_id = format!("demo-{}", demo.slug);
+                let owner_id = if demo.owner_email == Some("demo@lokaweb.id") {
+                    Some(demo_user_id)
+                } else {
+                    None
+                };
+                let spec_val = serde_json::to_value(&demo.spec).unwrap_or_else(|_| json!({}));
 
-            sqlx::query(
-                "INSERT INTO sites
-                 (id, owner_id, guest_id, slug, status, template_id, is_demo, spec_json, views_count, wa_clicks_count, checked_at, published_at, created_at, updated_at)
-                 VALUES ($1, $2, NULL, $3, 'published', $4, TRUE, $5, $6, $7, $8, $9, $10, $11)
-                 ON CONFLICT DO NOTHING",
-            )
-            .bind(&site_id)
-            .bind(owner_id)
-            .bind(demo.slug)
-            .bind(demo.template_id)
-            .bind(&spec_val)
-            .bind(demo.views)
-            .bind(demo.wa_clicks)
-            .bind(now)
-            .bind(now)
-            .bind(now)
-            .bind(now)
-            .execute(pool)
-            .await?;
+                sqlx::query(
+                    "INSERT INTO sites
+                     (id, owner_id, guest_id, slug, status, template_id, is_demo, spec_json, views_count, wa_clicks_count, checked_at, published_at, created_at, updated_at)
+                     VALUES ($1, $2, NULL, $3, 'published', $4, TRUE, $5, $6, $7, $8, $9, $10, $11)
+                     ON CONFLICT DO NOTHING",
+                )
+                .bind(&site_id)
+                .bind(owner_id)
+                .bind(demo.slug)
+                .bind(demo.template_id)
+                .bind(&spec_val)
+                .bind(demo.views)
+                .bind(demo.wa_clicks)
+                .bind(now)
+                .bind(now)
+                .bind(now)
+                .bind(now)
+                .execute(pool)
+                .await?;
 
-            sqlx::query(
-                "INSERT INTO site_versions (id, site_id, spec_json, label, created_at)
-                 VALUES ($1, $2, $3, $4, $5)
-                 ON CONFLICT DO NOTHING",
-            )
-            .bind(format!("ver-{site_id}-1"))
-            .bind(&site_id)
-            .bind(&spec_val)
-            .bind("Versi awal publikasi")
-            .bind(now)
-            .execute(pool)
-            .await?;
+                sqlx::query(
+                    "INSERT INTO site_versions (id, site_id, spec_json, label, created_at)
+                     VALUES ($1, $2, $3, $4, $5)
+                     ON CONFLICT DO NOTHING",
+                )
+                .bind(format!("ver-{site_id}-1"))
+                .bind(&site_id)
+                .bind(&spec_val)
+                .bind("Versi awal publikasi")
+                .bind(now)
+                .execute(pool)
+                .await?;
+            }
+            Some(row) => {
+                let is_demo: bool = row.get("is_demo");
+                if is_demo {
+                    let row_id: String = row.get("id");
+                    let untouched: bool = row.get("untouched");
+                    if untouched {
+                        let spec_val = serde_json::to_value(&demo.spec).unwrap_or_else(|_| json!({}));
+                        sqlx::query("UPDATE sites SET spec_json = $1 WHERE id = $2")
+                            .bind(&spec_val)
+                            .bind(&row_id)
+                            .execute(pool)
+                            .await?;
+                    } else {
+                        let raw_spec: serde_json::Value = row.get("spec_json");
+                        if let Ok(mut current) = serde_json::from_value::<SiteSpec>(raw_spec) {
+                            let has_any_promo = current
+                                .products
+                                .iter()
+                                .any(|p| !p.badge.is_empty() || (p.price > 0 && p.original_price > p.price));
+                            if !has_any_promo {
+                                let mut changed = false;
+                                for prod in &mut current.products {
+                                    if let Some(demo_p) = demo.spec.products.iter().find(|dp| dp.id == prod.id) {
+                                        if !demo_p.badge.is_empty() && prod.badge.is_empty() {
+                                            prod.badge = demo_p.badge.clone();
+                                            changed = true;
+                                        }
+                                        if prod.price > 0 && demo_p.original_price > prod.price && prod.original_price == 0 {
+                                            prod.original_price = demo_p.original_price;
+                                            changed = true;
+                                        }
+                                    }
+                                }
+                                if changed {
+                                    let updated_val = serde_json::to_value(&current).unwrap_or_else(|_| json!({}));
+                                    sqlx::query("UPDATE sites SET spec_json = $1 WHERE id = $2")
+                                        .bind(&updated_val)
+                                        .bind(&row_id)
+                                        .execute(pool)
+                                        .await?;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 

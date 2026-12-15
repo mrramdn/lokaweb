@@ -27,6 +27,9 @@ pub const LAYOUT_IDS: &[&str] = &[
     "artisan",
     "service",
     "boutique",
+    "gallery",
+    "pantry",
+    "minimal",
 ];
 pub const PALETTE_IDS: &[&str] = &[
     "cobalt-clean",
@@ -35,8 +38,22 @@ pub const PALETTE_IDS: &[&str] = &[
     "navy-export",
     "espresso-gold",
     "slate-modern",
+    "noir-gallery",
+    "olive-pantry",
+    "kyoto-sand",
 ];
 pub const FONT_PAIRINGS: &[&str] = &["editorial", "modern", "warm"];
+pub const CATALOG_STYLES: &[&str] = &[
+    "auto",
+    "grid",
+    "lookbook",
+    "spotlight",
+    "carousel",
+    "menu",
+    "list",
+    "atelier",
+    "hud",
+];
 pub const SECTION_TYPES: &[&str] = &[
     "hero",
     "highlights",
@@ -49,6 +66,14 @@ pub const SECTION_TYPES: &[&str] = &[
     "contact",
 ];
 pub const SOURCES: &[&str] = &["cerita", "ai", "pemilik", "desain"];
+pub const PRODUCT_BADGES: &[&str] = &[
+    "",
+    "diskon",
+    "terlaris",
+    "baru",
+    "terbatas",
+    "rekomendasi",
+];
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase", default)]
@@ -155,7 +180,9 @@ pub struct ProductItem {
     pub name: String,
     pub name_en: String,
     pub price: i64,
+    pub original_price: i64,
     pub price_note: String,
+    pub badge: String,
     pub unit: String,
     pub moq: String,
     pub hs_code: String,
@@ -194,6 +221,21 @@ pub struct DesignInfo {
     pub layout_id: String,
     pub palette_id: String,
     pub font_pairing: String,
+    pub catalog_style: String,
+}
+
+pub fn default_catalog_style_for_layout(layout_id: &str) -> &'static str {
+    match layout_id {
+        "boutique" => "lookbook",
+        "export" => "spotlight",
+        "artisan" => "carousel",
+        "culinary" => "menu",
+        "service" => "list",
+        "gallery" => "atelier",
+        "pantry" => "hud",
+        "minimal" => "atelier",
+        _ => "grid",
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -550,6 +592,14 @@ pub fn normalize_site_spec(mut spec: SiteSpec) -> SiteSpec {
             clip(&prod.name_en, 80)
         };
         prod.price = prod.price.clamp(0, 10_000_000_000);
+        prod.original_price = prod.original_price.clamp(0, 10_000_000_000);
+        if prod.price <= 0 || prod.original_price <= prod.price {
+            prod.original_price = 0;
+        }
+        prod.badge = prod.badge.trim().to_lowercase();
+        if !PRODUCT_BADGES.contains(&prod.badge.as_str()) {
+            prod.badge.clear();
+        }
         prod.price_note = clip(&prod.price_note, 60);
         prod.unit = {
             let u = clip(&prod.unit, 40);
@@ -594,6 +644,9 @@ pub fn normalize_site_spec(mut spec: SiteSpec) -> SiteSpec {
     }
     if !FONT_PAIRINGS.contains(&spec.design.font_pairing.as_str()) {
         spec.design.font_pairing = "editorial".to_string();
+    }
+    if !CATALOG_STYLES.contains(&spec.design.catalog_style.as_str()) {
+        spec.design.catalog_style = "auto".to_string();
     }
 
     let mut seen = std::collections::HashSet::new();

@@ -132,4 +132,69 @@ mod tests {
     fn slugifies_safely() {
         assert_eq!(slugify("Kopi Gayo & Roastery!"), "kopi-gayo-roastery");
     }
+
+    #[test]
+    fn normalizes_and_overrides_catalog_style_and_layout() {
+        use crate::models::site_spec::normalize_site_spec;
+
+        let mut spec = generate_deterministic(&GenerateSiteInput {
+            business_name: Some("Senja Mode".into()),
+            story: Some("Jual jaket suede 650rb di Bandung.".into()),
+            layout_id: Some("boutique".into()),
+            catalog_style: Some("lookbook".into()),
+            ..Default::default()
+        });
+        assert_eq!(spec.design.layout_id, "boutique");
+        assert_eq!(spec.design.catalog_style, "lookbook");
+
+        spec.design.catalog_style = "invalid_style".into();
+        let normalized = normalize_site_spec(spec);
+        assert_eq!(normalized.design.catalog_style, "auto");
+    }
+
+    #[test]
+    fn starter_templates_cover_all_nine_distinct_layouts() {
+        use std::collections::HashSet;
+        use crate::models::site_spec::default_catalog_style_for_layout;
+        use crate::services::presets::starter_templates;
+
+        let templates = starter_templates();
+        for req_id in ["tpl-fashion", "tpl-parfum", "tpl-pantry", "tpl-keramik"] {
+            assert!(templates.iter().any(|t| t.id == req_id), "missing starter template {req_id}");
+        }
+        let layouts: HashSet<_> = templates.iter().map(|t| t.layout_id.as_str()).collect();
+        assert_eq!(layouts.len(), 9);
+        assert_eq!(default_catalog_style_for_layout("gallery"), "atelier");
+        assert_eq!(default_catalog_style_for_layout("pantry"), "hud");
+        assert_eq!(default_catalog_style_for_layout("minimal"), "atelier");
+    }
+
+    #[test]
+    fn normalizes_product_badges_and_original_price() {
+        use crate::models::site_spec::normalize_site_spec;
+        use crate::services::presets::starter_templates;
+
+        let mut spec = generate_deterministic(&GenerateSiteInput {
+            business_name: Some("Toko Uji".into()),
+            story: Some("Jual kopi arabika 50rb di Bandung.".into()),
+            ..Default::default()
+        });
+        spec.products[0].badge = "INVALID_BADGE".into();
+        spec.products[0].original_price = 40_000;
+        let n1 = normalize_site_spec(spec);
+        assert_eq!(n1.products[0].badge, "");
+        assert_eq!(n1.products[0].original_price, 0);
+
+        let mut spec2 = n1;
+        spec2.products[0].badge = " DISKON ".into();
+        spec2.products[0].original_price = 75_000;
+        let n2 = normalize_site_spec(spec2);
+        assert_eq!(n2.products[0].badge, "diskon");
+        assert_eq!(n2.products[0].original_price, 75_000);
+
+        let tpls = starter_templates();
+        let fashion = tpls.iter().find(|t| t.id == "tpl-fashion").expect("tpl-fashion");
+        assert!(fashion.spec.products.iter().any(|p| p.badge == "diskon" && p.original_price > p.price));
+        assert!(fashion.spec.products.iter().any(|p| p.badge == "terlaris"));
+    }
 }

@@ -9,6 +9,7 @@ use crate::config::AppConfig;
 use crate::models::site_spec::{
     default_sections_for_mode, normalize_site_spec, BusinessInfo, DesignInfo, ExportMeta, FaqItem,
     HeroInfo, HighlightItem, HourRow, LocationInfo, MetaInfo, ProductItem, SiteSpec,
+    CATALOG_STYLES, LAYOUT_IDS,
 };
 use crate::services::nlp::{
     detect_category_and_mode, extract_business_name, extract_city_from_story, extract_hours,
@@ -29,6 +30,8 @@ pub struct GenerateSiteInput {
     pub province: Option<String>,
     pub bilingual: Option<bool>,
     pub whatsapp: Option<String>,
+    pub layout_id: Option<String>,
+    pub catalog_style: Option<String>,
 }
 
 pub struct GenerateSiteResult {
@@ -52,6 +55,7 @@ fn design_for_category(category: &str) -> DesignInfo {
         layout_id: layout.to_string(),
         palette_id: palette.to_string(),
         font_pairing: font.to_string(),
+        catalog_style: "auto".to_string(),
     }
 }
 
@@ -142,6 +146,12 @@ pub fn generate_deterministic(input: &GenerateSiteInput) -> SiteSpec {
         if let Some(wa) = input.whatsapp.as_deref().filter(|s| !s.is_empty()) {
             spec.business.whatsapp = wa.to_string();
         }
+        if let Some(lid) = input.layout_id.as_deref().filter(|s| LAYOUT_IDS.contains(s)) {
+            spec.design.layout_id = lid.to_string();
+        }
+        if let Some(cs) = input.catalog_style.as_deref().filter(|s| CATALOG_STYLES.contains(s)) {
+            spec.design.catalog_style = cs.to_string();
+        }
         spec.meta.updated_at = Utc::now().format("%Y-%m-%d").to_string();
         return normalize_site_spec(spec);
     }
@@ -231,14 +241,22 @@ pub fn generate_deterministic(input: &GenerateSiteInput) -> SiteSpec {
         .unwrap_or_else(|| default_image_for_category(&category).to_string());
     let (payment, fulfillment) = extract_payment_fulfillment(story, &mode);
     let (tagline, tagline_en, highlights, faqs) = sector_defaults(&category, &name, &city, &mode);
-    let design = tpl
+    let mut design = tpl
         .as_ref()
         .map(|t| DesignInfo {
             layout_id: t.layout_id.clone(),
             palette_id: t.palette_id.clone(),
             font_pairing: t.spec.design.font_pairing.clone(),
+            catalog_style: t.spec.design.catalog_style.clone(),
         })
         .unwrap_or_else(|| design_for_category(&category));
+
+    if let Some(lid) = input.layout_id.as_deref().filter(|s| LAYOUT_IDS.contains(s)) {
+        design.layout_id = lid.to_string();
+    }
+    if let Some(cs) = input.catalog_style.as_deref().filter(|s| CATALOG_STYLES.contains(s)) {
+        design.catalog_style = cs.to_string();
+    }
 
     let mut sources: HashMap<String, String> = HashMap::new();
     sources.insert(
@@ -298,7 +316,9 @@ pub fn generate_deterministic(input: &GenerateSiteInput) -> SiteSpec {
                     name: p.name.clone(),
                     name_en: p.name,
                     price: p.price,
+                    original_price: 0,
                     price_note: String::new(),
+                    badge: String::new(),
                     unit: p.unit,
                     moq: if mode == "export_b2b" { "Hubungi kami".into() } else { String::new() },
                     hs_code: String::new(),
@@ -517,6 +537,12 @@ async fn try_external_llm(http: &reqwest::Client, config: &AppConfig, input: &Ge
     if let Some(wa) = input.whatsapp.as_deref().filter(|s| !s.is_empty()) {
         normalized.business.whatsapp = wa.to_string();
     }
+    if let Some(lid) = input.layout_id.as_deref().filter(|s| LAYOUT_IDS.contains(s)) {
+        normalized.design.layout_id = lid.to_string();
+    }
+    if let Some(cs) = input.catalog_style.as_deref().filter(|s| CATALOG_STYLES.contains(s)) {
+        normalized.design.catalog_style = cs.to_string();
+    }
     normalized.meta.flags = moderate_site_spec(&normalized);
     Some(normalized)
 }
@@ -616,8 +642,47 @@ pub fn apply_assist(current: &SiteSpec, action: &str, instruction: Option<&str>)
             let text = instruction.unwrap_or("").trim();
             let lower = text.to_lowercase();
 
+            if lower.contains("lookbook") || lower.contains("2 kolom") {
+                next.design.catalog_style = "lookbook".into();
+                return (normalize_site_spec(next), "Gaya katalog diubah ke Lookbook 2 Kolom.".into());
+            }
+            if lower.contains("geser") || lower.contains("carousel") || lower.contains("slider") {
+                next.design.catalog_style = "carousel".into();
+                return (normalize_site_spec(next), "Gaya katalog diubah ke Galeri Geser menyamping.".into());
+            }
+            if lower.contains("spotlight") || lower.contains("tab spek") {
+                next.design.catalog_style = "spotlight".into();
+                return (normalize_site_spec(next), "Gaya katalog diubah ke Tab & Spek Produk.".into());
+            }
+            if lower.contains("daftar menu") || lower.contains("menu ringkas") {
+                next.design.catalog_style = "menu".into();
+                return (normalize_site_spec(next), "Gaya katalog diubah ke Menu Ringkas.".into());
+            }
+            if lower.contains("tabel tarif") || lower.contains("daftar tarif") {
+                next.design.catalog_style = "list".into();
+                return (normalize_site_spec(next), "Gaya katalog diubah ke Tabel Tarif Layanan.".into());
+            }
+            if lower.contains("bento") {
+                next.design.catalog_style = "grid".into();
+                return (normalize_site_spec(next), "Gaya katalog diubah ke Kartu Bento.".into());
+            }
+            if lower.contains("atelier") || lower.contains("galeri studio") {
+                next.design.catalog_style = "atelier".into();
+                return (normalize_site_spec(next), "Gaya katalog diubah ke Galeri Atelier.".into());
+            }
+            if lower.contains("pantry") || lower.contains("kemasan") || lower.contains("hud") {
+                next.design.catalog_style = "hud".into();
+                return (normalize_site_spec(next), "Gaya katalog diubah ke Kartu Kemasan (HUD).".into());
+            }
+
             if lower.contains("ganti warna") || lower.contains("ubah warna") {
-                let pal = if lower.contains("hijau") || lower.contains("alam") {
+                let pal = if lower.contains("galeri gelap") || lower.contains("noir") || lower.contains("parfum") {
+                    "noir-gallery"
+                } else if lower.contains("zaitun") || lower.contains("pantry") || lower.contains("krem") {
+                    "olive-pantry"
+                } else if lower.contains("kyoto") || lower.contains("pasir") || lower.contains("minimalis") {
+                    "kyoto-sand"
+                } else if lower.contains("hijau") || lower.contains("alam") {
                     "forest-craft"
                 } else if lower.contains("merah") || lower.contains("terakota") || lower.contains("hangat") {
                     "warm-terracotta"
