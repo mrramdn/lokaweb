@@ -73,7 +73,7 @@ $SUDO apt-get install -y --no-install-recommends \
   postgresql postgresql-contrib nginx certbot python3-certbot-nginx openssl
 
 if ! command -v node >/dev/null 2>&1 || [ "$(node -v | sed 's/^v//' | cut -d. -f1)" -lt 20 ]; then
-  curl -fsSL https://deb.nodesource.com/setup_22.x | $SUDO -E bash -
+  curl -fsSL https://deb.nodesource.com/setup_22.x | ${SUDO:+$SUDO -E} bash -
   $SUDO apt-get install -y nodejs
 fi
 
@@ -115,7 +115,7 @@ if [ -z "${DB_PASS:-}" ]; then
   DB_PASS="$(openssl rand -hex 20)"
 fi
 
-$SUDO -u postgres psql -v ON_ERROR_STOP=1 <<SQL
+sudo -u postgres psql -v ON_ERROR_STOP=1 <<SQL
 DO \$\$
 BEGIN
   IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = '${DB_USER}') THEN
@@ -125,11 +125,11 @@ END
 \$\$;
 SQL
 
-if ! $SUDO -u postgres psql -tAc "SELECT 1 FROM pg_database WHERE datname='${DB_NAME}'" | grep -q 1; then
-  $SUDO -u postgres createdb -O "${DB_USER}" "${DB_NAME}"
+if ! sudo -u postgres psql -tAc "SELECT 1 FROM pg_database WHERE datname='${DB_NAME}'" | grep -q 1; then
+  sudo -u postgres createdb -O "${DB_USER}" "${DB_NAME}"
 fi
-$SUDO -u postgres psql -v ON_ERROR_STOP=1 -c "GRANT ALL PRIVILEGES ON DATABASE ${DB_NAME} TO ${DB_USER};"
-$SUDO -u postgres psql -v ON_ERROR_STOP=1 -d "${DB_NAME}" -c "GRANT ALL ON SCHEMA public TO ${DB_USER};"
+sudo -u postgres psql -v ON_ERROR_STOP=1 -c "GRANT ALL PRIVILEGES ON DATABASE ${DB_NAME} TO ${DB_USER};"
+sudo -u postgres psql -v ON_ERROR_STOP=1 -d "${DB_NAME}" -c "GRANT ALL ON SCHEMA public TO ${DB_USER};"
 
 echo "==> [6/10] Membuat file konfigurasi produksi ${APP_DIR}/.env..."
 if [ ! -f "$APP_DIR/.env" ]; then
@@ -168,7 +168,7 @@ chmod +x bin/lokaweb-api
 cargo clean
 rm -rf "$HOME/.cargo/registry/cache" "$HOME/.cargo/git/checkouts"
 
-pnpm install --frozen-lockfile
+pnpm install --frozen-lockfile || pnpm install
 NODE_OPTIONS="--max-old-space-size=1536" pnpm --filter @lokaweb/web build
 pnpm store prune
 
