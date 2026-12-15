@@ -7,27 +7,21 @@
 		Download,
 		ExternalLink,
 		History,
-		Layers,
 		Loader2,
 		Monitor,
 		Moon,
 		MoreHorizontal,
-		MousePointerClick,
-		Palette,
 		PanelLeft,
 		PanelLeftClose,
 		Plus,
 		Redo2,
-		Rocket,
 		RotateCcw,
-		ShoppingBag,
 		Smartphone,
-		Sparkles,
-		Store,
 		Sun,
 		Undo2,
 		X
 	} from 'lucide-svelte';
+	import LokaIcon from '$lib/components/ui/LokaIcon.svelte';
 	import SiteRenderer from '$lib/components/renderer/SiteRenderer.svelte';
 	import SectionEditor from '$lib/components/studio/SectionEditor.svelte';
 	import SectionEditModal from '$lib/components/studio/SectionEditModal.svelte';
@@ -474,7 +468,7 @@
 						aria-pressed={!sidebarOpen}
 						class="inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors {!sidebarOpen ? 'bg-surface text-ink shadow-[var(--shadow-xs)] ring-1 ring-control/30 dark:bg-elevated dark:text-white' : 'text-ink-muted hover:text-ink'}"
 					>
-						<MousePointerClick class="h-3.5 w-3.5" aria-hidden="true" />Kanvas
+						<LokaIcon name="canvas" class="h-3.5 w-3.5" />Kanvas
 					</button>
 					<button
 						type="button"
@@ -616,7 +610,7 @@
 					}}
 					class="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold text-white hover:bg-accent-hover sm:px-3.5"
 				>
-					<Rocket class="h-3.5 w-3.5" aria-hidden="true" />
+					<LokaIcon name="rocket" class="h-3.5 w-3.5" />
 					<span>{site.status === 'published' ? 'Bagikan & QR' : 'Tayangkan'}</span>
 				</button>
 			</div>
@@ -651,10 +645,10 @@
 
 					<nav aria-label="Menu edit website" class="grid shrink-0 grid-cols-4 gap-1 border-b border-line bg-surface p-1.5">
 						{#each [
-							{ id: 'info', label: 'Info Usaha', icon: Store },
-							{ id: 'produk', label: 'Produk', icon: ShoppingBag },
-							{ id: 'tampilan', label: 'Tampilan', icon: Palette },
-							{ id: 'ai', label: 'Asisten AI', icon: Sparkles }
+							{ id: 'info', label: 'Info Usaha', icon: 'storefront' as const },
+							{ id: 'produk', label: 'Produk', icon: 'catalog' as const },
+							{ id: 'tampilan', label: 'Tampilan', icon: 'palette' as const },
+							{ id: 'ai', label: 'Asisten AI', icon: 'spark' as const }
 						] as tab (tab.id)}
 							<button
 								type="button"
@@ -664,7 +658,7 @@
 									? 'bg-accent-tint text-accent-ink'
 									: 'text-ink-muted hover:bg-tonal hover:text-ink'}"
 							>
-								<tab.icon class="h-4 w-4" aria-hidden="true" />
+								<LokaIcon name={tab.icon} class="h-4 w-4" />
 								<span class="truncate">{tab.label}</span>
 								{#if tab.id === 'produk' && unpricedCount > 0}
 									<span class="absolute top-1.5 right-2 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-warning px-1 text-[10px] font-bold tabular-nums text-white" aria-label="{unpricedCount} produk belum ada harga">{unpricedCount}</span>
@@ -818,10 +812,10 @@
 					<header class="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-line bg-surface px-4 py-3">
 						<div class="flex items-center gap-2">
 							{#if floatingPanel === 'tampilan'}
-								<Palette class="h-4 w-4 text-accent-ink" aria-hidden="true" />
+								<LokaIcon name="palette" class="h-4 w-4 text-accent-ink" />
 								<h2 class="text-sm font-semibold text-ink">Tampilan Website</h2>
 							{:else}
-								<Sparkles class="h-4 w-4 text-accent-ink" aria-hidden="true" />
+								<LokaIcon name="spark" class="h-4 w-4 text-accent-ink" />
 								<h2 class="text-sm font-semibold text-ink">Asisten AI</h2>
 							{/if}
 						</div>
@@ -863,7 +857,7 @@
 					onclick={() => openProductModal('list')}
 					class="relative flex min-h-[50px] flex-col items-center justify-center gap-1 rounded-xl px-1 text-[11px] font-semibold text-ink-secondary transition-colors hover:bg-tonal hover:text-ink"
 				>
-					<ShoppingBag class="h-4 w-4" aria-hidden="true" />
+					<LokaIcon name="catalog" class="h-4 w-4" />
 					<span class="truncate">Produk</span>
 					{#if unpricedCount > 0}
 						<span
@@ -883,7 +877,7 @@
 						? 'bg-accent-tint text-accent-ink'
 						: 'text-ink-secondary hover:bg-tonal hover:text-ink'}"
 				>
-					<Palette class="h-4 w-4" aria-hidden="true" />
+					<LokaIcon name="palette" class="h-4 w-4" />
 					<span class="truncate">Tampilan</span>
 				</button>
 
@@ -895,7 +889,7 @@
 					}}
 					class="flex min-h-[50px] flex-col items-center justify-center gap-1 rounded-xl px-1 text-[11px] font-semibold text-ink-secondary transition-colors hover:bg-tonal hover:text-ink"
 				>
-					<Layers class="h-4 w-4" aria-hidden="true" />
+					<LokaIcon name="layers" class="h-4 w-4" />
 					<span class="truncate">Bagian</span>
 				</button>
 
@@ -907,7 +901,7 @@
 						? 'bg-accent-tint text-accent-ink'
 						: 'text-ink-secondary hover:bg-tonal hover:text-ink'}"
 				>
-					<Sparkles class="h-4 w-4" aria-hidden="true" />
+					<LokaIcon name="spark" class="h-4 w-4" />
 					<span class="truncate">Asisten AI</span>
 				</button>
 			</div>

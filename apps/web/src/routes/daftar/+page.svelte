@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { Eye, EyeOff, Globe, Loader2 } from 'lucide-svelte';
+	import { Eye, EyeOff, Loader2 } from 'lucide-svelte';
+	import LokaLogo from '$lib/components/ui/LokaLogo.svelte';
 	import Navbar from '$lib/components/ui/Navbar.svelte';
 	import { toastStore } from '$lib/stores/toast.svelte';
 
@@ -43,9 +44,7 @@
 
 	<main class="mx-auto flex max-w-md flex-col justify-center px-4 py-14 sm:px-6">
 		<div class="rounded-3xl border border-line bg-surface p-7 shadow-[var(--shadow-sm)] sm:p-8">
-			<span class="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-accent-tint text-accent-ink">
-				<Globe class="h-5 w-5" aria-hidden="true" />
-			</span>
+			<LokaLogo size="lg" showText={false} />
 			<h1 class="mt-4 text-2xl font-semibold tracking-tight text-ink">Buat akun gratis</h1>
 			<p class="mt-1 text-sm text-ink-secondary">Website yang sudah kamu coba sebagai tamu akan otomatis tersimpan di akun ini.</p>
 

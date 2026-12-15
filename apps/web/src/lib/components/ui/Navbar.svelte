@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { Globe, Menu, Moon, Sun, X } from 'lucide-svelte';
+	import { Menu, Moon, Sun, X } from 'lucide-svelte';
+	import LokaLogo from '$lib/components/ui/LokaLogo.svelte';
 	import { themeStore } from '$lib/stores/theme.svelte';
 	import type { UserInfo } from '$lib/types/site';
 
@@ -18,11 +19,8 @@
 
 <header class="sticky top-0 z-40 border-b border-line bg-surface/92 backdrop-blur-md">
 	<div class="mx-auto flex h-[68px] max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-		<a href="/" class="inline-flex shrink-0 items-center gap-2.5 text-ink">
-			<span class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-accent text-white shadow-[var(--shadow-xs)]">
-				<Globe class="h-5 w-5" strokeWidth={2} aria-hidden="true" />
-			</span>
-			<span class="text-[18px] font-semibold tracking-tight">LokaWeb</span>
+		<a href="/" class="inline-flex shrink-0 items-center text-ink">
+			<LokaLogo size="md" />
 		</a>
 
 		<nav aria-label="Navigasi utama" class="hidden items-center gap-7 md:flex">

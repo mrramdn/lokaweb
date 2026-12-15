@@ -5,21 +5,17 @@
 		Download,
 		ExternalLink,
 		Eye,
-		Globe,
-		Inbox,
-		LayoutGrid,
 		Loader2,
 		LogOut,
-		MessageCircle,
 		Monitor,
 		Moon,
 		Pencil,
 		Plus,
-		QrCode,
 		Settings,
 		Sun,
 		Trash2
 	} from 'lucide-svelte';
+	import LokaIcon from '$lib/components/ui/LokaIcon.svelte';
 	import Navbar from '$lib/components/ui/Navbar.svelte';
 	import ModalDialog from '$lib/components/ui/ModalDialog.svelte';
 	import ConfirmDialog from '$lib/components/ui/ConfirmDialog.svelte';
@@ -194,19 +190,19 @@
 		<!-- KPI Cards -->
 		<div class="mt-7 grid grid-cols-2 gap-4 lg:grid-cols-4">
 			<div class="rounded-2xl border border-line bg-surface p-5">
-				<p class="flex items-center gap-1.5 text-xs font-medium text-ink-muted"><Globe class="h-3.5 w-3.5" aria-hidden="true" />Total Website</p>
+				<p class="flex items-center gap-1.5 text-xs font-medium text-ink-muted"><LokaIcon name="storefront" class="h-4 w-4 text-accent-ink" />Total Website</p>
 				<p class="tabular-nums mt-2 text-2xl font-semibold text-ink">{sites.length}</p>
 			</div>
 			<div class="rounded-2xl border border-line bg-surface p-5">
-				<p class="flex items-center gap-1.5 text-xs font-medium text-ink-muted"><Eye class="h-3.5 w-3.5" aria-hidden="true" />Kunjungan</p>
+				<p class="flex items-center gap-1.5 text-xs font-medium text-ink-muted"><LokaIcon name="globe-export" class="h-4 w-4 text-accent-ink" />Kunjungan</p>
 				<p class="tabular-nums mt-2 text-2xl font-semibold text-ink">{totalViews}</p>
 			</div>
 			<div class="rounded-2xl border border-line bg-surface p-5">
-				<p class="flex items-center gap-1.5 text-xs font-medium text-ink-muted"><MessageCircle class="h-3.5 w-3.5" aria-hidden="true" />Klik WhatsApp</p>
+				<p class="flex items-center gap-1.5 text-xs font-medium text-ink-muted"><LokaIcon name="whatsapp" class="h-4 w-4 text-success" />Klik WhatsApp</p>
 				<p class="tabular-nums mt-2 text-2xl font-semibold text-ink">{totalWa}</p>
 			</div>
 			<div class="rounded-2xl border border-line bg-surface p-5">
-				<p class="flex items-center gap-1.5 text-xs font-medium text-ink-muted"><Inbox class="h-3.5 w-3.5" aria-hidden="true" />Pesanan Baru</p>
+				<p class="flex items-center gap-1.5 text-xs font-medium text-ink-muted"><LokaIcon name="inbox" class="h-4 w-4 text-accent-ink" />Pesanan Baru</p>
 				<p class="tabular-nums mt-2 text-2xl font-semibold text-accent-ink">{newInquiries}</p>
 			</div>
 		</div>
@@ -214,9 +210,9 @@
 		<!-- Tabs -->
 		<div class="mt-8 flex gap-2 overflow-x-auto border-b border-line pb-3">
 			{#each [
-				{ id: 'situs', label: 'Situs Saya', icon: LayoutGrid },
-				{ id: 'pesanan', label: `Pesanan & Penawaran (${inquiries.length})`, icon: Inbox },
-				{ id: 'pengaturan', label: 'Pengaturan', icon: Settings }
+				{ id: 'situs', label: 'Situs Saya', loka: 'templates' as const, lucide: null },
+				{ id: 'pesanan', label: `Pesanan & Penawaran (${inquiries.length})`, loka: 'inbox' as const, lucide: null },
+				{ id: 'pengaturan', label: 'Pengaturan', loka: null, lucide: Settings }
 			] as item (item.id)}
 				<button
 					type="button"
@@ -226,7 +222,11 @@
 						? 'bg-accent text-white'
 						: 'bg-surface border border-line text-ink-secondary hover:text-ink'}"
 				>
-					<item.icon class="h-4 w-4" aria-hidden="true" />
+					{#if item.loka}
+						<LokaIcon name={item.loka} class="h-4 w-4" />
+					{:else if item.lucide}
+						<item.lucide class="h-4 w-4" aria-hidden="true" />
+					{/if}
 					{item.label}
 				</button>
 			{/each}
@@ -277,7 +277,7 @@
 										</a>
 										{#if s.slug}
 											<a href="/s/{s.slug}" target="_blank" rel="noopener noreferrer" aria-label="Buka {s.spec.business.name}" class="inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl border border-line text-ink hover:bg-tonal"><ExternalLink class="h-3.5 w-3.5" aria-hidden="true" /></a>
-											<button type="button" onclick={() => (qrSite = s)} aria-label="Kartu QR {s.spec.business.name}" class="inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl border border-line text-ink hover:bg-tonal"><QrCode class="h-3.5 w-3.5" aria-hidden="true" /></button>
+											<button type="button" onclick={() => (qrSite = s)} aria-label="Kartu QR {s.spec.business.name}" class="inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl border border-line text-ink hover:bg-tonal"><LokaIcon name="qr" class="h-4 w-4" /></button>
 										{/if}
 										<button type="button" onclick={() => duplicateSite(s.id)} aria-label="Duplikasi {s.spec.business.name}" class="inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl border border-line text-ink hover:bg-tonal"><Copy class="h-3.5 w-3.5" aria-hidden="true" /></button>
 										<button type="button" onclick={() => (deleteTarget = s)} aria-label="Hapus {s.spec.business.name}" class="inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl border border-line text-danger hover:bg-danger-bg"><Trash2 class="h-3.5 w-3.5" aria-hidden="true" /></button>
@@ -425,7 +425,7 @@
 		</div>
 		{#if waReply}
 			<a href={waReply} target="_blank" rel="noopener noreferrer" class="mt-5 inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-wa px-4 text-sm font-semibold text-white hover:bg-wa-hover">
-				<MessageCircle class="h-4 w-4" aria-hidden="true" />Balas via WhatsApp
+				<LokaIcon name="whatsapp" class="h-4 w-4" />Balas via WhatsApp
 			</a>
 		{/if}
 	{/if}

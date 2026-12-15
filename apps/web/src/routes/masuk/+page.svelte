@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { Eye, EyeOff, Globe, Loader2, Sparkles } from 'lucide-svelte';
+	import { Eye, EyeOff, Loader2 } from 'lucide-svelte';
+	import LokaLogo from '$lib/components/ui/LokaLogo.svelte';
+	import LokaIcon from '$lib/components/ui/LokaIcon.svelte';
 	import Navbar from '$lib/components/ui/Navbar.svelte';
 	import { toastStore } from '$lib/stores/toast.svelte';
 
@@ -59,9 +61,7 @@
 
 	<main class="mx-auto flex max-w-md flex-col justify-center px-4 py-14 sm:px-6">
 		<div class="rounded-3xl border border-line bg-surface p-7 shadow-[var(--shadow-sm)] sm:p-8">
-			<span class="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-accent-tint text-accent-ink">
-				<Globe class="h-5 w-5" aria-hidden="true" />
-			</span>
+			<LokaLogo size="lg" showText={false} />
 			<h1 class="mt-4 text-2xl font-semibold tracking-tight text-ink">Masuk ke LokaWeb</h1>
 			<p class="mt-1 text-sm text-ink-secondary">Kelola website usahamu dan pantau pesanan pelanggan.</p>
 
@@ -71,7 +71,7 @@
 				onclick={loginDemo}
 				class="mt-6 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border border-accent/40 bg-accent-tint px-4 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent hover:text-white disabled:opacity-60"
 			>
-				{#if demoBusy}<Loader2 class="h-4 w-4 animate-spin" aria-hidden="true" />{:else}<Sparkles class="h-4 w-4" aria-hidden="true" />{/if}
+				{#if demoBusy}<Loader2 class="h-4 w-4 animate-spin" aria-hidden="true" />{:else}<LokaIcon name="spark" class="h-4 w-4" />{/if}
 				Masuk dengan Akun Demo UMKM
 			</button>
 
