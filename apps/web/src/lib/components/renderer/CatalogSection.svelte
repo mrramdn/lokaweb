@@ -282,7 +282,7 @@
 						class="group/card relative flex overflow-hidden rounded-2xl border transition-shadow hover:shadow-[var(--shadow-sm)] {editable ? 'cursor-pointer hover:ring-2 hover:ring-accent/45' : ''}"
 						style="border-color: var(--site-border); background: var(--site-surface);"
 					>
-						<button type="button" onclick={() => openItem(product)} class="relative h-28 w-28 shrink-0 overflow-hidden text-left sm:h-32 sm:w-32" style="background: var(--site-surface-alt);" aria-label={pName}>
+						<button type="button" onclick={() => openItem(product)} class="relative h-28 w-28 shrink-0 overflow-hidden text-left" style="background: var(--site-surface-alt);" aria-label={pName}>
 							{#if product.imageUrl}
 								<img src={product.imageUrl} alt={pName} loading="lazy" class="h-full w-full object-cover transition-transform duration-300 group-hover/card:scale-[1.04]" />
 							{/if}
@@ -317,14 +317,14 @@
 									{pName}
 								</button>
 							</div>
-							<div class="mt-2 flex items-end justify-between gap-2">
+							<div class="mt-2 flex flex-wrap items-end justify-between gap-2">
 								<div class="min-w-0">
 									{#if hasStrike}
 										<p class="tabular-nums text-[11px] line-through" style="color: var(--site-ink-muted);">
 											{formatRupiah(Number(product.originalPrice ?? 0))}
 										</p>
 									{/if}
-									<p class="tabular-nums text-sm font-bold" style="color: var(--site-ink);">
+									<p class="tabular-nums whitespace-nowrap text-sm font-bold" style="color: var(--site-ink);">
 										{product.price > 0 ? formatRupiah(product.price) : isEn ? 'Quote' : 'Tanya harga'}
 									</p>
 								</div>
