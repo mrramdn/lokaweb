@@ -6,6 +6,7 @@
 		Check,
 		ChevronDown,
 		ExternalLink,
+		MessageCircle,
 		Monitor,
 		Smartphone
 	} from 'lucide-svelte';
@@ -852,31 +853,40 @@
 				</p>
 			</div>
 
-			<div data-reveal-grid class="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
-				<div data-reveal-item class="rounded-3xl border border-line bg-tonal p-6 sm:p-8">
+			<div data-reveal-grid class="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 md:items-stretch">
+				<div data-reveal-item class="flex h-full flex-col rounded-3xl border border-line bg-tonal p-6 sm:p-8">
 					<p class="text-xs font-medium text-ink-muted">Sebelum pakai LokaWeb</p>
-					<h3 class="mt-2 text-lg font-medium text-ink">Chat menumpuk &amp; pertanyaan berulang</h3>
-					<ul class="mt-5 space-y-3 text-[15px] text-ink-secondary">
-						<li class="rounded-2xl bg-surface p-3.5 text-sm shadow-[var(--shadow-xs)]">"Kak, daftar harga dan menu lengkapnya ada di mana?"</li>
-						<li class="rounded-2xl bg-surface p-3.5 text-sm shadow-[var(--shadow-xs)]">"Masih buka jam segini kak? Alamat pastinya sebelah mana?"</li>
-						<li class="rounded-2xl bg-surface p-3.5 text-sm shadow-[var(--shadow-xs)]">"Bisa kirim brosur bahasa Inggris dan MOQ untuk ekspor?"</li>
+					<h3 class="mt-2 text-lg font-medium text-ink">Chat menumpuk dan berulang</h3>
+					<ul class="mt-5 grid flex-1 grid-cols-1 gap-3 text-[15px] text-ink-secondary md:grid-rows-3">
+						<li class="flex items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3.5 text-sm leading-relaxed shadow-[var(--shadow-xs)]">
+							<MessageCircle class="h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />
+							<span>"Kak, daftar harga dan menu lengkapnya ada di mana?"</span>
+						</li>
+						<li class="flex items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3.5 text-sm leading-relaxed shadow-[var(--shadow-xs)]">
+							<MessageCircle class="h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />
+							<span>"Masih buka jam segini kak? Alamat pastinya sebelah mana?"</span>
+						</li>
+						<li class="flex items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3.5 text-sm leading-relaxed shadow-[var(--shadow-xs)]">
+							<MessageCircle class="h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />
+							<span>"Bisa kirim brosur bahasa Inggris dan MOQ untuk ekspor?"</span>
+						</li>
 					</ul>
 				</div>
 
-				<div data-reveal-item class="rounded-3xl border border-accent/30 bg-accent-tint/55 p-6 sm:p-8">
+				<div data-reveal-item class="flex h-full flex-col rounded-3xl border border-accent/30 bg-accent-tint/55 p-6 sm:p-8">
 					<p class="text-xs font-medium text-accent-ink">Sesudah pakai LokaWeb</p>
 					<h3 class="mt-2 text-lg font-medium text-ink">Satu tautan menjawab semuanya</h3>
-					<ul class="mt-5 space-y-3 text-[15px] text-ink">
-						<li class="flex items-start gap-3 rounded-2xl border border-line bg-surface p-3.5 text-sm">
-							<Check class="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+					<ul class="mt-5 grid flex-1 grid-cols-1 gap-3 text-[15px] text-ink md:grid-rows-3">
+						<li class="flex items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3.5 text-sm leading-relaxed shadow-[var(--shadow-xs)]">
+							<Check class="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
 							<span>Foto, harga, dan pilihan satuan tampil rapi di ponsel maupun laptop.</span>
 						</li>
-						<li class="flex items-start gap-3 rounded-2xl border border-line bg-surface p-3.5 text-sm">
-							<Check class="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
-							<span>Pesanan masuk ke WhatsApp sudah berisi rincian item, jumlah, dan total rupiah.</span>
+						<li class="flex items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3.5 text-sm leading-relaxed shadow-[var(--shadow-xs)]">
+							<Check class="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+							<span>Jam buka lokal, alamat peta, dan rincian pesanan WhatsApp otomatis siap pakai.</span>
 						</li>
-						<li class="flex items-start gap-3 rounded-2xl border border-line bg-surface p-3.5 text-sm">
-							<Check class="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+						<li class="flex items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3.5 text-sm leading-relaxed shadow-[var(--shadow-xs)]">
+							<Check class="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
 							<span>Situs ekspor dilengkapi tombol EN dan formulir penawaran resmi (RFQ).</span>
 						</li>
 					</ul>
