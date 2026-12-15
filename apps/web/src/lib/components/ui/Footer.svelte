@@ -3,7 +3,7 @@
 </script>
 
 <footer class="border-t border-line bg-surface">
-	<div class="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+	<div class="mx-auto max-w-6xl px-4 pt-14 pb-16 sm:px-6 sm:pb-20">
 		<div class="grid grid-cols-1 gap-10 md:grid-cols-4">
 			<div class="md:col-span-2">
 				<LokaLogo size="sm" />

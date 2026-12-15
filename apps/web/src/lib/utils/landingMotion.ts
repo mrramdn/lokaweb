@@ -12,6 +12,7 @@ export async function initLandingMotion(root: HTMLElement): Promise<() => void> 
 	]);
 
 	gsap.registerPlugin(ScrollTrigger);
+	ScrollTrigger.config({ ignoreMobileResize: true });
 
 	const mm = gsap.matchMedia();
 
@@ -58,44 +59,6 @@ export async function initLandingMotion(root: HTMLElement): Promise<() => void> 
 					delay: 0.1,
 					ease: 'power3.out',
 					clearProps: 'transform,opacity'
-				});
-			}
-
-			const heroFloats = root.querySelectorAll<HTMLElement>('[data-hero-float]');
-			if (heroFloats.length > 0) {
-				gsap.from(heroFloats, {
-					y: 16,
-					scale: 0.94,
-					opacity: 0,
-					duration: 0.48,
-					delay: 0.3,
-					stagger: 0.1,
-					ease: 'back.out(1.4)',
-					clearProps: 'opacity,scale'
-				});
-			}
-
-			const waFloat = root.querySelector<HTMLElement>('[data-hero-float="wa"]');
-			if (waFloat) {
-				gsap.to(waFloat, {
-					y: -6,
-					duration: 2.9,
-					delay: 0.9,
-					repeat: -1,
-					yoyo: true,
-					ease: 'sine.inOut'
-				});
-			}
-
-			const qrFloat = root.querySelector<HTMLElement>('[data-hero-float="qr"]');
-			if (qrFloat) {
-				gsap.to(qrFloat, {
-					y: 5,
-					duration: 3.4,
-					delay: 1.05,
-					repeat: -1,
-					yoyo: true,
-					ease: 'sine.inOut'
 				});
 			}
 
@@ -167,25 +130,6 @@ export async function initLandingMotion(root: HTMLElement): Promise<() => void> 
 		root
 	);
 
-	mm.add(
-		'(prefers-reduced-motion: no-preference) and (min-width: 1024px)',
-		() => {
-			root.querySelectorAll<HTMLElement>('[data-parallax-soft]').forEach((el) => {
-				gsap.to(el, {
-					y: -16,
-					ease: 'none',
-					scrollTrigger: {
-						trigger: el.closest('section') ?? el,
-						start: 'top top',
-						end: 'bottom top',
-						scrub: 0.7
-					}
-				});
-			});
-		},
-		root
-	);
-
 	const rafId = window.requestAnimationFrame(() => {
 		ScrollTrigger.refresh();
 	});
@@ -193,6 +137,7 @@ export async function initLandingMotion(root: HTMLElement): Promise<() => void> 
 	return () => {
 		window.cancelAnimationFrame(rafId);
 		mm.revert();
+		document.documentElement.style.removeProperty('scroll-behavior');
 	};
 }
 
