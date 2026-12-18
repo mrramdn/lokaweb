@@ -24,6 +24,7 @@
 	} from '$lib/types/site';
 	import { formatRupiah } from '$lib/utils/format';
 	import { animateShowcaseSwap, initLandingMotion } from '$lib/utils/landingMotion';
+	import { SITE_HOST } from '$lib/utils/siteHost';
 
 	let { data }: { data: PageData } = $props();
 
@@ -152,7 +153,7 @@
 			img: '/images/landing/step-3-tayang.webp',
 			alt: 'Ilustrasi paket siap kirim, daftar centang pesanan di ponsel, kartu QR meja, dan jangkauan ekspor',
 			title: 'Tayangkan & bagikan tautan',
-			desc: 'Aktifkan alamat lokaweb.id/s/usahamu, cetak kartu QR meja ukuran A6, atau unduh file HTML mandiri.'
+			desc: 'Aktifkan alamat websitemu (/s/nama-usahamu), cetak kartu QR meja ukuran A6, atau unduh file HTML mandiri.'
 		}
 	];
 
@@ -166,7 +167,7 @@
 			cta: 'Coba Gratis Sekarang',
 			href: '/mulai',
 			perks: [
-				'1 website aktif di alamat lokaweb.id/s/...',
+				'1 website aktif dengan alamat sendiri (/s/nama-usahamu)',
 				'Katalog produk & keranjang pesan WhatsApp',
 				'Kartu QR meja siap cetak ukuran A6',
 				'Ekspor file HTML mandiri kapan saja'
@@ -797,7 +798,7 @@
 							<div class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface">
 								<div class="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-line bg-canvas/70 px-4">
 									<span class="min-w-0 truncate text-xs text-ink-muted">
-										lokaweb.id/s/{activeSite.slug}<span class="hidden sm:inline"> · {activeSite.spec.business.location.city}</span>
+										{SITE_HOST}/s/{activeSite.slug}<span class="hidden sm:inline"> · {activeSite.spec.business.location.city}</span>
 									</span>
 
 									<a

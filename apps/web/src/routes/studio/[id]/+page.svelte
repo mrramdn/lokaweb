@@ -36,6 +36,7 @@
 	import { themeStore } from '$lib/stores/theme.svelte';
 	import { toastStore } from '$lib/stores/toast.svelte';
 	import type { SectionType, SiteProduct, SiteRecord, SiteSpec, VersionRecord } from '$lib/types/site';
+	import { SITE_HOST } from '$lib/utils/siteHost';
 
 	type DeviceMode = 'desktop' | 'mobile';
 	type FloatingPanel = 'tampilan' | 'ai' | null;
@@ -738,7 +739,7 @@
 						<div class="flex flex-col items-center gap-1.5 border-b border-black/10 bg-[#f4f4f5] px-4 pt-2.5 pb-2">
 							<span class="h-1 w-14 rounded-full bg-black/20" aria-hidden="true"></span>
 							<span class="max-w-full truncate rounded-full bg-white px-3 py-0.5 text-[11px] font-medium text-[#525866] shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
-								lokaweb.id/s/{site.slug || 'pratinjau'}
+								{SITE_HOST}/s/{site.slug || 'pratinjau'}
 							</span>
 						</div>
 						<SiteRenderer
@@ -764,7 +765,7 @@
 								<span class="h-2.5 w-2.5 rounded-full bg-black/15"></span>
 							</div>
 							<div class="mx-auto flex max-w-md flex-1 items-center justify-center truncate rounded-md bg-white px-3 py-0.5 text-[11px] font-medium text-[#525866] shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
-								lokaweb.id/s/{site.slug || 'pratinjau'}
+								{SITE_HOST}/s/{site.slug || 'pratinjau'}
 							</div>
 							<div class="w-10 shrink-0" aria-hidden="true"></div>
 						</div>

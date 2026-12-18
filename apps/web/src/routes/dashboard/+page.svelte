@@ -24,6 +24,7 @@
 	import { toastStore } from '$lib/stores/toast.svelte';
 	import { buildWhatsAppUrl, formatRupiah } from '$lib/utils/format';
 	import { CATEGORY_LABELS, type InquiryRecord, type SiteRecord, type UserInfo } from '$lib/types/site';
+	import { SITE_HOST } from '$lib/utils/siteHost';
 
 	type DashTab = 'situs' | 'pesanan' | 'pengaturan';
 
@@ -133,7 +134,7 @@
 	let filteredInquiries = $derived(
 		statusFilter === 'semua' ? inquiries : inquiries.filter((i) => i.status === statusFilter)
 	);
-	let origin = $derived(typeof window !== 'undefined' ? window.location.origin : 'https://lokaweb.id');
+	let origin = $derived(typeof window !== 'undefined' ? window.location.origin : `https://${SITE_HOST}`);
 
 	const themeOptions: Array<{ id: ThemePref; label: string; desc: string; icon: typeof Sun }> = [
 		{ id: 'light', label: 'Terang', desc: 'Hangat dan bersih untuk siang hari.', icon: Sun },

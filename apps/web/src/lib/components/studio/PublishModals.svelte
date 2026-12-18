@@ -4,6 +4,7 @@
 	import { slugify } from '$lib/utils/format';
 	import ModalDialog from '$lib/components/ui/ModalDialog.svelte';
 	import QrStandeeCard from '$lib/components/ui/QrStandeeCard.svelte';
+	import { SITE_HOST } from '$lib/utils/siteHost';
 
 	interface Props {
 		publishOpen: boolean;
@@ -65,7 +66,7 @@
 
 	let unpricedCount = $derived(spec.products.filter((p) => !p.hidden && p.price <= 0).length);
 	let blocksPublish = $derived(spec.business.mode !== 'export_b2b' && unpricedCount > 0);
-	let fullUrl = $derived(typeof window !== 'undefined' && slug ? `${window.location.origin}/s/${slug}` : `https://lokaweb.id/s/${slug ?? ''}`);
+	let fullUrl = $derived(typeof window !== 'undefined' && slug ? `${window.location.origin}/s/${slug}` : `https://${SITE_HOST}/s/${slug ?? ''}`);
 
 	async function doPublish() {
 		errorMsg = '';
@@ -144,7 +145,7 @@
 		<div class="space-y-4">
 			<label class="block text-sm font-medium text-ink">Alamat Website Publik
 				<div class="mt-1.5 flex overflow-hidden rounded-xl border border-control bg-surface">
-					<span class="border-r border-line bg-tonal px-3 py-3 text-xs font-medium text-ink-muted">lokaweb.id/s/</span>
+					<span class="border-r border-line bg-tonal px-3 py-3 text-xs font-medium text-ink-muted"><span class="hidden sm:inline">{SITE_HOST}</span>/s/</span>
 					<input type="text" value={draftSlug} oninput={(e) => (draftSlug = e.currentTarget.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'))} class="min-h-[46px] flex-1 bg-transparent px-3 text-sm text-ink outline-none" />
 				</div>
 			</label>
